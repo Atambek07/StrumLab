@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -106,6 +106,84 @@ select.inp{appearance:none;outline:none;width:100%}
 .cgrid button.cd{width:auto}
 .cgrid{overflow-y:auto;scrollbar-width:none}
 
+/* учёба */
+.sec-h{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin-top:6px;display:flex;justify-content:space-between}
+.sec-h span{color:var(--accent);letter-spacing:0}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hcard{background:var(--surface);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;min-height:132px;text-align:left}
+.hcard b{font-size:16px}.hcard small{color:var(--mute);font-size:12.5px;line-height:1.3}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--sky) 16%,transparent);color:var(--sky)}
+.resume{display:flex;gap:12px;align-items:center;padding:14px;border-radius:var(--r);width:100%;text-align:left;background:linear-gradient(135deg,color-mix(in srgb,var(--sky) 24%,var(--surface)),var(--surface) 75%)}
+.resume .m{flex:1}.resume small{display:block;color:var(--mute);font-size:12.5px}.resume b{font-size:16px}
+.lrow{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r);background:var(--surface);width:100%;text-align:left}
+.lrow .m{flex:1;min-width:0}.lrow b{font-size:15px;display:block}.lrow small{display:block;color:var(--mute);font-size:12.5px}
+.lrow .chev{color:var(--mute);width:18px;height:18px}
+.lrow.done .ico{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.lesson{display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
+.lesson h3{font-size:16px;margin:8px 0 0}
+.lesson p{margin:0;font-size:15px;line-height:1.5}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:9px}
+.steps li{counter-increment:s;position:relative;padding-left:34px;font-size:15px;line-height:1.45}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--sky) 20%,transparent);color:var(--sky);font-weight:700;font-size:13px;display:grid;place-items:center}
+.bul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45}
+.mist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4}
+.mist li{position:relative;padding-left:22px}.mist li::before{content:"✕";position:absolute;left:0;color:var(--warn);font-weight:700}
+.tipbox{border-left:3px solid var(--accent);padding:10px 12px;background:var(--surface);border-radius:0 12px 12px 0;font-size:14px;line-height:1.45}
+.listen{display:flex;flex-direction:column;gap:6px}
+.lbtn{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--surface);width:100%;text-align:left;font-weight:600;font-size:14px}
+.lbtn i{width:34px;height:34px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;flex:none;color:var(--ink);transition:transform .2s var(--spring)}
+.lbtn i svg{width:14px;height:14px;fill:currentColor}
+.lbtn.good i{background:var(--ok);color:#0d1a12}.lbtn.bad i{background:var(--warn);color:#1a0d08}
+.lbtn.playing{box-shadow:inset 0 0 0 2px var(--accent)}.lbtn.playing i{transform:scale(1.12)}
+.lbtn small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.lesson .cds{flex-wrap:wrap}
+.lesson .cd small{color:var(--mute)}
+/* путь */
+.streak{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.streak .ic{width:16px;height:16px}
+.lvl{padding:16px;border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,var(--surface)),var(--surface) 70%);display:flex;flex-direction:column;gap:6px}
+.lvl small{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.lvl b{font:700 20px/1.2 var(--f-display)}
+.lvl .bar{margin-top:6px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats3 button{background:var(--surface);border-radius:14px;padding:10px 6px;text-align:center}
+.stats3 b{display:block;font:700 22px var(--f-display)}.stats3 span{font-size:12px;color:var(--mute)}
+.list-plain{display:flex;flex-direction:column;gap:8px}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .6s var(--ease)}
+.body.scroll>*,.road>*,.lesson>*,.list-plain>*{flex-shrink:0}
+.road{position:relative;display:flex;flex-direction:column;gap:10px;padding-left:30px;padding-bottom:20px}
+.road::before{content:"";position:absolute;left:11px;top:14px;bottom:30px;width:2px;background:var(--line)}
+.rstage{position:relative;background:var(--surface);border-radius:16px;padding:12px 14px}
+.rstage .dot{position:absolute;left:-30px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--surface-2);border:2px solid var(--line);display:grid;place-items:center;font:700 11px var(--f-ui);color:var(--mute)}
+.rstage.done .dot{background:var(--ok);border-color:var(--ok);color:#0d1a12}
+.rstage.cur{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
+.rstage.cur .dot{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 22%,transparent)}
+.rstage.lock{opacity:.55}
+.rstage .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;text-align:left}
+.rstage h4{margin:0;font-size:15px}.rstage .hd small{color:var(--mute);font-size:12px;white-space:nowrap}
+.rstage p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.rstage .bar{margin-top:8px}
+.items{display:flex;flex-direction:column;margin-top:6px}
+.item{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
+.item .ck{width:24px;height:24px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center;transition:background-color .2s,border-color .2s}
+.item.on .ck{background:var(--ok);border-color:var(--ok)}.item.on .ck::after{content:"✓";color:#0d1a12;font-weight:800;font-size:13px}
+.item.on .tx{color:var(--mute);text-decoration:line-through}
+.item .tx{flex:1;text-align:left}
+.item .open{color:var(--accent);font-size:12px;font-weight:700;padding:8px 4px}
+/* тренажёр */
+.tr-pair{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:4px}
+.tr-pair .cd{width:104px;transition:transform .2s var(--spring),box-shadow .2s}
+.tr-pair .cd svg{width:78px}
+.tr-pair .cd figcaption{font-size:20px}
+.tr-pair .cd.on{transform:scale(1.06);box-shadow:0 0 0 2px var(--accent)}
+.tr-pair .arrow{font-size:22px;color:var(--mute)}
+.timer{font:700 76px/1 var(--f-display);text-align:center;margin-top:8px;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--warn)}
+.tr-n{text-align:center;color:var(--mute);font-size:15px}.tr-n b{color:var(--ink);font:700 28px var(--f-chord)}
+.tap-big{height:112px;border-radius:28px;background:var(--accent);color:var(--accent-ink);font:700 22px var(--f-ui);width:100%;display:grid;place-items:center;flex:none}
+.tap-big.run{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--accent)}
+
 /* тост */
 .toast{position:absolute;left:16px;right:16px;bottom:104px;z-index:60;padding:13px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;display:flex;gap:10px;align-items:center;pointer-events:none;opacity:0}
 .toast i{width:22px;height:22px;border-radius:50%;background:var(--ok);color:#0d1a12;display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
@@ -137,6 +215,13 @@ select.inp{appearance:none;outline:none;width:100%}
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-study" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-3 2-4.5 2.5-7 1.5 1.2 2.5 3 2.5 5 1.2-1.8 1-5 0-8z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 11V5a1.5 1.5 0 0 1 3 0v5m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0-5a1.5 1.5 0 0 1 3 0v6m0-2a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.5L3.5 13a1.5 1.5 0 0 1 2.5-1.5L7 13"/></symbol>
+  <symbol id="i-theory" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
 
 <aside class="l">
@@ -148,7 +233,10 @@ select.inp{appearance:none;outline:none;width:100%}
     <button data-demo="barre">Убрать баре капо<small>Транспонируй на +2 и нажми подсказку</small></button>
     <button data-demo="strum">Послушать шестёрку<small>Звучат аккорды песни, доля подсвечена</small></button>
     <button data-demo="add">Вставить песню с сайта<small>Аккорды над словами разбираются сами</small></button>
-    <button data-demo="search">Найти «кок»<small>ө ищется как о</small></button>
+    <button data-demo="mute">Урок: как глушить<small>Послушай: так надо и так не надо</small></button>
+    <button data-demo="path">Мой путь<small>8 этапов, упражнения на сегодня</small></button>
+    <button data-demo="trainer">Тренажёр смены аккордов<small>Am ↔ Em за минуту, рекорд сохраняется</small></button>
+    <button data-demo="search">Найти «кок»<small>ө ищется как о; без запроса — популярные</small></button>
     <button data-demo="theme">Светлая тема<small>Настройки → Тема</small></button>
   </div>
   <h2>Файлы</h2>
@@ -177,26 +265,26 @@ select.inp{appearance:none;outline:none;width:100%}
       <section class="view tabbed" data-view="search" data-tab="search">
         <div class="body">
           <div class="appbar"><h1>Поиск</h1></div>
-          <label class="search on"><svg class="ic"><use href="#i-search"/></svg><input id="q" value="кок" placeholder="Название или исполнитель" autocomplete="off" aria-label="Поиск песни"><button class="x tap" id="qx">Очистить</button></label>
-          <div class="chips" id="fChips"><button class="chip tap on" data-f="ky">Кыргызские</button><button class="chip ok tap on" data-f="nb">Без баре</button><button class="chip tap" data-f="mine">Мои аккорды</button><button class="chip tap" data-f="easy">Легко</button></div>
-          <div class="count" id="qCount"></div>
+          <label class="search on"><svg class="ic"><use href="#i-search"/></svg><input id="q" value="" placeholder="Название или исполнитель" autocomplete="off" aria-label="Поиск песни"><button class="x tap" id="qx">Очистить</button></label>
+          <div class="chips" id="fChips"><button class="chip tap on" data-f="pop">Популярные</button><button class="chip tap" data-f="ky">Кыргызские</button><button class="chip ok tap" data-f="nb">Без баре</button><button class="chip tap" data-f="mine">Мои аккорды</button><button class="chip tap" data-f="easy">Легко</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b id="qHead" style="font-size:15px"></b><span class="count" id="qCount"></span></div>
           <div class="list" id="results"></div>
         </div>
       </section>
 
       <!-- Бои -->
-      <section class="view tabbed" data-view="strums" data-tab="strum">
+      <section class="view" data-view="strums">
         <div class="body">
-          <div class="appbar"><h1>Бои</h1></div>
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><h1>Бои и переборы</h1></div>
           <div class="seg js" id="kindSeg"><i class="ind"></i><button class="on" data-k="strum">Бои<small></small></button><button data-k="pick">Переборы<small></small></button></div>
           <div class="list" id="strumList"></div>
         </div>
       </section>
 
       <!-- Аккорды -->
-      <section class="view tabbed" data-view="chords" data-tab="chords">
+      <section class="view" data-view="chords">
         <div class="body">
-          <div class="appbar"><h1>Аккорды</h1><span style="font-size:13px;color:var(--mute)" id="knownCount"></span></div>
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><h1>Аккорды</h1><span style="font-size:13px;color:var(--mute)" id="knownCount"></span></div>
           <div class="chips" id="cChips"><button class="chip tap on" data-c="all">Все</button><button class="chip tap" data-c="known">Умею</button><button class="chip tap" data-c="new">Не умею</button><button class="chip tap" data-c="barre">Баре</button></div>
           <div style="font-size:12px;color:var(--mute)">Нажми на аккорд, чтобы отметить «умею»</div>
           <div class="cgrid" id="cGrid"></div>
@@ -209,6 +297,7 @@ select.inp{appearance:none;outline:none;width:100%}
         <div class="body">
           <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><div class="t"><h1 id="sTitle"></h1><div id="sArtist"></div></div><button class="ib tap" aria-label="Ещё"><svg><use href="#i-more"/></svg></button></div>
           <div class="meta"><div><small>Тон</small><b class="c" id="sKey"></b></div><div><small>Капо</small><b id="sCapo"></b></div><button class="tap" data-push="strum" data-strum="six"><small>Бой</small><b style="font-size:12px;font-family:var(--f-ui)">шестёрка</b></button><div><small>Темп</small><b id="sBpm"></b></div></div>
+          <div class="seg js" id="songSt"><i class="ind"></i><button data-s="want">Хочу</button><button data-s="learn">Учу</button><button data-s="know">Умею</button></div>
           <div class="tools"><div class="step"><button class="tap" id="tDn" aria-label="На полтона ниже"><span>−</span></button><b id="tVal">0</b><button class="tap" id="tUp" aria-label="На полтона выше"><span>+</span></button></div><button class="hint tap" id="sHint"></button></div>
           <div class="cds" id="sChords"></div>
           <div class="song-strum"><div class="strum" id="sStrum" data-p="D-DU-UDU"></div><button class="mini tap" id="sStrumPlay" aria-label="Послушать бой"><svg><use href="#i-play"/></svg></button></div>
@@ -240,6 +329,66 @@ select.inp{appearance:none;outline:none;width:100%}
           <div class="box"><h5>Звучат аккорды<span>из песни «Көк асман»</span></h5><div class="chips" id="bChords"><button class="chip tap on" data-ch="Am Dm G C">Am → Dm → G → C</button><button class="chip tap" data-ch="Am">Только Am</button><button class="chip tap" data-ch="Em C G D">Em → C → G → D</button></div></div>
           <div class="sound" id="bSound"><svg class="ic" style="flex:none;color:var(--accent)"><use href="#i-sound"/></svg><div><b>Нажми ▶, чтобы включить звук.</b> На iPhone в беззвучном режиме звука не будет.</div></div>
           <p class="prose" id="bHow"></p>
+        </div>
+      </section>
+
+      <!-- Учёба -->
+      <section class="view tabbed" data-view="study" data-tab="study">
+        <div class="body scroll">
+          <div class="appbar"><h1>Учёба</h1></div>
+          <button class="resume tap" id="resume"></button>
+          <div class="hub stagger-grid">
+            <button class="hcard tap" data-go="push:strums"><span class="ico"><svg class="ic"><use href="#i-strum"/></svg></span><b>Бои и переборы</b><small>Схемы со звуком, счётом и темпом</small></button>
+            <button class="hcard tap" data-go="lessons:tech"><span class="ico"><svg class="ic"><use href="#i-hand"/></svg></span><b>Техника</b><small>Глушение, баре, смена аккордов</small></button>
+            <button class="hcard tap" data-go="push:chords"><span class="ico"><svg class="ic"><use href="#i-chords"/></svg></span><b>Аккорды</b><small>Схемы, «умею», замены баре</small></button>
+            <button class="hcard tap" data-go="lessons:theory"><span class="ico"><svg class="ic"><use href="#i-theory"/></svg></span><b>Теория</b><small>Строй, доли, мажор и минор, капо</small></button>
+          </div>
+          <div class="sec-h">Тренажёры</div>
+          <button class="lrow tap" data-go="trainer:Am,Em"><span class="ico"><svg class="ic"><use href="#i-timer"/></svg></span><span class="m"><b>Смена аккордов за минуту</b><small id="studyBest"></small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          <button class="lrow tap" data-go="strum:six"><span class="ico"><svg class="ic"><use href="#i-strum"/></svg></span><span class="m"><b>Бой с метрономом</b><small>Шестёрка, темп от 40 до 160</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        </div>
+      </section>
+
+      <!-- Список уроков -->
+      <section class="view" data-view="lessons">
+        <div class="body">
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><h1 id="lsTitle">Уроки</h1></div>
+          <div class="seg js" id="lsSeg"><i class="ind"></i><button class="on" data-k="tech">Техника</button><button data-k="theory">Теория</button></div>
+          <div class="list" id="lsList"></div>
+        </div>
+      </section>
+
+      <!-- Урок -->
+      <section class="view" data-view="lesson">
+        <div class="body scroll">
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><div class="t"><h1 id="lTitle"></h1><div id="lMeta"></div></div></div>
+          <div class="lesson" id="lBody"></div>
+        </div>
+      </section>
+
+      <!-- Путь -->
+      <section class="view tabbed" data-view="path" data-tab="path">
+        <div class="body scroll">
+          <div class="appbar"><h1>Мой путь</h1><span class="pill streak" id="streak"><svg class="ic"><use href="#i-flame"/></svg><span></span></span></div>
+          <div class="lvl" id="lvl"></div>
+          <div class="stats3" id="stats3"></div>
+          <div class="sec-h">Сегодня</div>
+          <div class="list-plain" id="today"></div>
+          <div class="sec-h">Дорога <span id="roadPct"></span></div>
+          <div class="road" id="road"></div>
+        </div>
+      </section>
+
+      <!-- Тренажёр смены аккордов -->
+      <section class="view" data-view="trainer">
+        <div class="body scroll">
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><div class="t"><h1 id="trTitle"></h1><div>Смен за минуту · рекорд <b id="trBest">0</b></div></div></div>
+          <div class="chips" id="trPairs"></div>
+          <div class="tr-pair" id="trPair"></div>
+          <div class="timer" id="trTime">60</div>
+          <div class="tr-n"><b id="trN">0</b> смен</div>
+          <button class="tap-big tap" id="trTap">Старт</button>
+          <p class="prose">Жми кнопку на каждой смене или просто играй: важна честность. Норма для песни — 30 смен в минуту.</p>
         </div>
       </section>
 
@@ -289,7 +438,7 @@ select.inp{appearance:none;outline:none;width:100%}
 
     </div>
 
-    <nav class="tabbar" id="tabbar"><button class="tab tap on" data-tab="songs" data-tabgo="home"><svg><use href="#i-songs"/></svg>Мои песни</button><button class="tab tap" data-tab="search" data-tabgo="search"><svg><use href="#i-search"/></svg>Поиск</button><button class="tab tap" data-tab="strum" data-tabgo="strums"><svg><use href="#i-strum"/></svg>Бои</button><button class="tab tap" data-tab="chords" data-tabgo="chords"><svg><use href="#i-chords"/></svg>Аккорды</button></nav>
+    <nav class="tabbar" id="tabbar"><button class="tab tap on" data-tab="songs" data-tabgo="home"><svg><use href="#i-songs"/></svg>Песни</button><button class="tab tap" data-tab="search" data-tabgo="search"><svg><use href="#i-search"/></svg>Поиск</button><button class="tab tap" data-tab="study" data-tabgo="study"><svg><use href="#i-study"/></svg>Учёба</button><button class="tab tap" data-tab="path" data-tabgo="path"><svg><use href="#i-path"/></svg>Путь</button></nav>
     <div class="toast" id="toast" role="status"><i>✓</i><span></span></div>
   </div>
 </div>
@@ -318,7 +467,7 @@ select.inp{appearance:none;outline:none;width:100%}
   <p style="margin-top:14px">При «уменьшить движение» в системе все переходы мгновенные.</p>
 </aside>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script>
 const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const phone=$('#phone'), tabbar=$('#tabbar');
@@ -369,6 +518,14 @@ const CATALOG=[
   {id:'kokzhal',t:'Көк жал',a:'Нурлан К.',k:'Bm',ky:1,lvl:'сложно',ch:['Bm','G','D','F#']},
   {id:'kokuy',t:'Кокуй',a:'Бакыт Ж.',k:'Am',ky:1,lvl:'легко',ch:['Am','Em','G','C']},
   {id:'kokpar',t:'Кокпар',a:'Группа «Пример»',k:'Dm',ky:0,lvl:'средне',ch:['Dm','Bb','C','A7']},
+  {id:'zvezda',t:'Звезда по имени Солнце',a:'Кино',k:'Am',pop:1,lvl:'легко',ch:['Am','C','Dm','G']},
+  {id:'gruppa',t:'Группа крови',a:'Кино',k:'Am',pop:1,lvl:'легко',ch:['Am','C','Dm','G']},
+  {id:'pachka',t:'Пачка сигарет',a:'Кино',k:'Am',pop:1,lvl:'легко',ch:['Am','Em','G','D']},
+  {id:'kukushka',t:'Кукушка',a:'Кино',k:'Am',pop:1,lvl:'средне',ch:['Am','F','C','G']},
+  {id:'vyhoda',t:'Выхода нет',a:'Сплин',k:'Am',pop:1,lvl:'легко',ch:['Am','F','C','G']},
+  {id:'plan',t:'Всё идёт по плану',a:'Гражданская оборона',k:'C',pop:1,lvl:'легко',ch:['C','Am','F','G']},
+  {id:'osen',t:'Что такое осень',a:'ДДТ',k:'Am',pop:1,lvl:'средне',ch:['Am','Dm','G','C','E']},
+  {id:'spok',t:'Спокойная ночь',a:'Кино',k:'Em',pop:1,lvl:'средне',ch:['Em','C','G','D']},
 ];
 const STRUMS=[
   {id:'six',n:'Шестёрка',k:'strum',p:'D-DU-UDU',m:'4/4 · по восьмым',used:6,how:'Вниз, пауза, вниз-вверх, пауза, вверх, вниз-вверх. На паузе рука проходит над струнами, не касаясь.'},
@@ -536,20 +693,22 @@ const norm=s=>s.toLowerCase().replace(/ң/g,'н').replace(/ө/g,'о').replace(/�
 function hl(t,q){if(!q)return esc(t);const i=norm(t).indexOf(norm(q));return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
 function renderSearch(){
   const q=$('#q').value.trim(),f=Object.fromEntries($$('#fChips .chip').map(c=>[c.dataset.f,c.classList.contains('on')]));
-  const res=CATALOG.filter(s=>(!q||norm(s.t+' '+s.a).includes(norm(q)))&&(!f.ky||s.ky)&&(!f.easy||s.lvl==='легко')
+  const res=CATALOG.filter(s=>(!q||norm(s.t+' '+s.a).includes(norm(q)))&&(!f.ky||s.ky)&&(!f.pop||q||s.pop)&&(!f.easy||s.lvl==='легко')
     &&(!f.nb||s.ch.map(substitute).every(c=>!isBarre(c)))&&(!f.mine||s.ch.map(substitute).every(c=>known.has(c))));
   $('#qCount').textContent=`${res.length} ${res.length===1?'песня':res.length<5&&res.length?'песни':'песен'}${q?' · ң ө ү ищутся и как н о у':''}`;
   $('#results').innerHTML=res.map(s=>{const mine=MY.some(m=>m.id===s.id),bar=s.ch.filter(isBarre),sub=bar.length&&s.ch.map(substitute).every(c=>!isBarre(c));
-    return `<div class="card"><div class="m"><h4>${hl(s.t,q)}</h4><div class="by">${hl(s.a,q)}${mine?' · в моих':''}</div><div class="tags">${!bar.length?'<span class="tag ok">без баре</span>':sub?'<span class="tag acc">с заменой</span>':`<span class="tag warn">баре: ${bar.join(', ')}</span>`}<span class="tag">${s.lvl}</span></div></div>${mine?`<div class="key">${showName(s.k,S.h)}</div>`:`<button class="add tap" data-addsong="${s.id}" aria-label="Добавить в мои"><svg class="ic"><use href="#i-plus"/></svg></button>`}</div>`}).join('')
+    return `<div class="card tap" data-cat="${s.id}" role="button"><div class="m"><h4>${hl(s.t,q)}</h4><div class="by">${hl(s.a,q)}${mine?' · в моих':''}</div><div class="tags">${!bar.length?'<span class="tag ok">без баре</span>':sub?'<span class="tag acc">с заменой</span>':`<span class="tag warn">баре: ${bar.join(', ')}</span>`}<span class="tag">${s.lvl}</span></div></div>${mine?`<div class="key">${showName(s.k,S.h)}</div>`:`<button class="add tap" data-addsong="${s.id}" aria-label="Добавить в мои"><svg class="ic"><use href="#i-plus"/></svg></button>`}</div>`}).join('')
     ||`<div class="empty"><b>Ничего не нашлось</b>Сними фильтры или найди на сайтах аккордов</div>`;
+  if(res.some(s=>s.pop))$('#results').insertAdjacentHTML('beforeend','<p class="prose" style="padding:8px 2px">Аккорды популярных песен — примерный подбор. Перед игрой сверь с источником.</p>');
+  $('#qHead').textContent=q?'Результаты':f.pop?'Популярные для пения':'Каталог';
 }
 $('#q').oninput=renderSearch;
 $('#qx').onclick=e=>{e.preventDefault();$('#q').value='';renderSearch();$('#q').focus()};
 $('#fChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;c.classList.toggle('on');renderSearch();stagger(views.search)};
-$('#results').onclick=e=>{const b=e.target.closest('[data-addsong]');if(!b)return;const s=CATALOG.find(x=>x.id===b.dataset.addsong);
+$('#results').onclick=e=>{const b=e.target.closest('[data-addsong]');if(!b){const c=e.target.closest('[data-cat]');if(c)openCat(c.dataset.cat);return}const s=CATALOG.find(x=>x.id===b.dataset.addsong);
   MY.push({id:s.id,t:s.t,a:s.a,k:s.k,st:'want',strum:'шестёрка',capo:0,bpm:90,text:s.ch.map(c=>'['+c+']').join(' ')});
   b.classList.add('done');b.innerHTML='<svg class="ic"><use href="#i-check"/></svg>';b.animate([{transform:'scale(.6) rotate(-90deg)'},{transform:'none'}],{duration:D(420),easing:SPRING});
-  toast(`«${s.t}» в «Хочу выучить»`)};
+  save();toast(`«${s.t}» в «Хочу выучить»`)};
 
 // ===== Бои =====
 let kind='strum';
@@ -574,7 +733,7 @@ function renderChords(){$('#knownCount').textContent='умею '+known.size;
   const list=ALLCH.filter(c=>cf==='all'||(cf==='known'?known.has(c):cf==='new'?!known.has(c):isBarre(c)));
   $('#cGrid').innerHTML=list.map(c=>`<button class="cd tap ${known.has(c)?'known':''} ${isBarre(c)?'barre':''}" data-ch="${c}" aria-pressed="${known.has(c)}"><figcaption>${showName(c,S.h)}</figcaption>${chordSVG(shapeOf(c))}</button>`).join('')}
 $('#cGrid').onclick=e=>{const b=e.target.closest('[data-ch]');if(!b)return;const c=b.dataset.ch;known.has(c)?known.delete(c):known.add(c);
-  b.classList.toggle('known',known.has(c));b.setAttribute('aria-pressed',known.has(c));$('#knownCount').textContent='умею '+known.size;
+  b.classList.toggle('known',known.has(c));save();b.setAttribute('aria-pressed',known.has(c));$('#knownCount').textContent='умею '+known.size;
   if(known.has(c))b.animate([{transform:'scale(.9)'},{transform:'scale(1.06)'},{transform:'none'}],{duration:D(360),easing:SPRING})};
 $('#cChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$$('#cChips .chip').forEach(x=>x.classList.toggle('on',x===c));cf=c.dataset.c;renderChords();stagger(views.chords)};
 
@@ -594,7 +753,7 @@ $('#addSave').onclick=()=>{const title=$('#addTitle').value.trim(),cp=parsePaste
   if(!chordsIn(cp).length)return shake($('#addText'));if(!title)return shake($('#addTitle'));
   MY.unshift({id:'u'+Date.now(),t:title,a:$('#addArtist').value.trim()||'Исполнитель не указан',k:chordsIn(cp)[0],st:'want',strum:'шестёрка',capo:+$('#addCapo').value,bpm:+$('#addBpm').value||90,text:cp});
   $('#addText').value='';$('#addTitle').value='';$('#addArtist').value='';parsePaste();
-  back();S.status='want';$$('#stSeg button').forEach(b=>b.classList.toggle('on',b.dataset.st==='want'));renderHome(true);toast(`«${title}» в «Хочу выучить»`)};
+  back();S.status='want';$$('#stSeg button').forEach(b=>b.classList.toggle('on',b.dataset.st==='want'));renderHome(true);save();toast(`«${title}» в «Хочу выучить»`)};
 
 // ===== Настройки =====
 function setTheme(t){const go=()=>{phone.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#faf6f0':'#14100d'};
@@ -613,14 +772,205 @@ async function home(){if(stack.length>1||curView()!=='home'){tabGo('home');await
 const DEMOS={
   async song(){await home();openSong('kok');await wait(900);openView('play','modal')},
   async barre(){await home();openSong('kok');await wait(500);for(let i=0;i<2;i++){$('#tUp').click();await wait(450)}$('#sHint').animate([{boxShadow:'0 0 0 0 var(--accent)'},{boxShadow:'0 0 0 6px transparent'}],{duration:900,iterations:2})},
-  async strum(){tabGo('strums');await wait(400);S.strum=STRUMS[0];openView('strum','push');await wait(500);$('#bGo').click()},
+  async strum(){tabGo('study');await wait(350);S.strum=STRUMS[0];openView('strum','push');await wait(500);$('#bGo').click()},
   async add(){await home();openView('add','sheet');await wait(600);$('#addSample').click()},
   async search(){tabGo('search');await wait(300);$('#q').value='';renderSearch();for(const ch of 'кок'){await wait(220);$('#q').value+=ch;renderSearch()}},
+  async mute(){tabGo('study');await wait(350);go('lesson:mute');await wait(700);$('#lBody [data-snd=mute]')?.click()},
+  async path(){tabGo('path')},
+  async trainer(){tabGo('path');await wait(350);go('trainer:Am,Em')},
   async theme(){await home();openView('settings','push');await wait(500);$('#themeSeg button[data-theme='+(phone.dataset.theme==='light'?'dark':'light')+']').click()}};
 $$('[data-demo]').forEach(b=>b.onclick=()=>{Beat.stop();syncPlayButtons();DEMOS[b.dataset.demo]()});
 
+// ===== Уроки: техника и теория =====
+// Блоки: p — абзац, h — подзаголовок, steps — шаги по порядку, list — пункты, listen — звуковые примеры
+// [подпись, звук, good|bad, пояснение], chords — схемы [имя, запись?, подпись?], mist — ошибки, tip — совет, go — кнопка-переход.
+const LESSONS={
+ mute:{t:'Глушение',kind:'tech',min:5,lvl:'легко',sub:'Сухое «чк» вместо аккорда',b:[
+  ['p','Глушение — удар, после которого звук сразу обрывается. Вместо аккорда слышен короткий сухой щелчок «чк». Он работает как малый барабан: в шестёрке и восьмёрке с глушением это доли «два» и «четыре».'],
+  ['listen',[['Открытый удар','open','','аккорд звенит и тянется'],['Глушение: так надо','mute','good','короткий сухой «чк», без звона'],['Плохо: ладонь опоздала','ring','bad','сначала аккорд, потом щелчок']]],
+  ['h','Способ 1. Ребром ладони (правая рука)'],
+  ['steps',['Ударь вниз по струнам как обычно.','Сразу за ударом опусти ребро ладони (сторона мизинца) на струны возле подставки.','Не дави: только коснись, чтобы струны перестали звучать.','Подними ладонь к следующему удару. Рука продолжает ходить вверх-вниз.']],
+  ['h','Способ 2. Левой рукой'],
+  ['steps',['Держи аккорд.','На ударе слегка ослабь пальцы, не убирая их со струн.','Струны отходят от ладов и звучат глухо. Удобно в быстрых песнях и с баре.']],
+  ['mist',['Ладонь давит сильно — глохнет и следующий удар.','Ладонь опаздывает — слышен аккорд, а потом щелчок.','Глушат удар вверх вместо удара вниз.','После глушения рука замирает, и ритм ломается.']],
+  ['tip','Проверка: запиши себя на телефон. Каждое глушение должно звучать одинаково коротко.'],
+  ['go','Потренировать: шестёрка с глушением','strum:sixx']]},
+ barre:{t:'Как зажать баре',kind:'tech',min:10,lvl:'средне',sub:'F, Bm и всё, что не берётся открыто',b:[
+  ['p','Баре — указательный палец прижимает сразу несколько струн на одном ладу, как каподастр. Остальные пальцы ставят форму аккорда. Так играют F, Bm, F#m и другие аккорды, которые не берутся открытыми.'],
+  ['listen',[['Чистое баре F','clean','good','звенят все шесть струн'],['Дребезжит','buzz','bad','палец далеко от лада или мало прижат'],['Глухие струны','dead','bad','струна попала в складку пальца']]],
+  ['h','Как поставить'],
+  ['steps',['Большой палец — за грифом, на середине, примерно напротив среднего пальца. Сверху он не выглядывает.','Указательный клади ребром (сторона к большому пальцу), не мякотью: ребро твёрже и не проваливается между струнами.','Держи палец близко к ладу (к металлу), но не на нём.','Тяни руку к себе весом, а не сжимай гриф пальцами. Локоть ближе к корпусу.','Поставь остальные пальцы формы. F — это форма E, сдвинутая на первый лад.','Проверь по одной струне сверху вниз: каждая должна звенеть.']],
+  ['chords',[['Fmaj7','xx3210','без баре'],['F малое','xx3211','2 струны'],['F','133211','полное']]],
+  ['h','Если струна дребезжит'],
+  ['list',['Сдвинь палец ближе к ладу.','Поверни указательный сильнее на ребро.','Проверь, не задевает ли струну соседний палец.','Струна попала в складку на пальце — сдвинь палец на пару миллиметров.']],
+  ['h','Путь к баре за 2–3 недели'],
+  ['steps',['Fmaj7 (xx3210) — та же функция без баре.','Малое баре F (xx3211): указательный зажимает только 1-ю и 2-ю струны.','Баре на четыре струны.','Полное F (133211), потом Bm на 2 ладу.']],
+  ['mist',['Больно и рука быстро устаёт — давишь пальцами, а не весом руки.','Большой палец торчит над грифом.','Звенит половина струн — палец лежит мякотью.']],
+  ['tip','Не больше 5 минут подряд. Если в кисти тянет или болит — перерыв. Баре приходит от регулярности, а не от силы.'],
+  ['go','Тренажёр: F ↔ C','trainer:F,C']]},
+ change:{t:'Смена аккордов',kind:'tech',min:5,lvl:'легко',sub:'Правая рука не ждёт левую',b:[
+  ['p','Песня держится не на аккордах, а на том, как быстро между ними переходишь. Правая рука играет ровно, даже если левая не успела.'],
+  ['steps',['Найди «якорь» — палец, который не двигается. В Am → C средний и указательный остаются на месте.','Переставляй все пальцы разом, а не по одному.','Меняй аккорд на последнем ударе такта (вверх). Пусть он прозвучит пусто — ритм важнее.','Тренируй парами по минуте: Am ↔ Em, C ↔ G, Am ↔ Dm, G ↔ D.']],
+  ['tip','Норма для песни — 30 смен в минуту между парой аккордов.'],
+  ['go','Тренажёр: Am ↔ Em','trainer:Am,Em']]},
+ bass:{t:'Бас + удар',kind:'tech',min:4,lvl:'легко',sub:'Большой палец и кисть по очереди',b:[
+  ['p','Большой палец щипает басовую струну аккорда, кисть бьёт вниз по остальным. Получается «бум-чк», основа вальса и многих дворовых песен.'],
+  ['listen',[['Бас + удар на Am','bassstrum','good','бум — чк — бум — чк']]],
+  ['list',['Am, A, C, B7 — бас на 5-й струне.','Em, E, G — бас на 6-й струне.','D, Dm, Fmaj7 — бас на 4-й струне.']],
+  ['mist',['Бас не той струной — звучит мутно.','Удар громче баса и заглушает его.']],
+  ['go','Вальсовый бой','strum:waltz']]},
+ guitar:{t:'Как устроена гитара',kind:'theory',min:4,lvl:'основы',sub:'Струны, лады, строй',b:[
+  ['p','Шесть струн. Считают от тонкой: 1-я — самая тонкая, 6-я — самая толстая. Обе крайние — нота ми, но 6-я на две октавы ниже.'],
+  ['p','Строй от 6-й к 1-й: E A D G B E. Запоминалка: «Ешь Апельсины До Голода, Быстро Ешь».'],
+  ['listen',[['Открытые струны 6 → 1','strings','','так звучит настроенная гитара']]],
+  ['p','Лады — металлические пружины на грифе. Прижал струну перед ладом — нота выше на полтона. 12-й лад — та же нота, на октаву выше.'],
+  ['tip','Настраивай гитару перед каждой игрой: ненастроенная гитара звучит «не так» даже с правильными аккордами.']]},
+ diagram:{t:'Как читать схему',kind:'theory',min:3,lvl:'основы',sub:'Точки, кружки, крестики',b:[
+  ['chords',[['Am','x02210','x02210']]],
+  ['steps',['Вертикальные линии — струны: слева 6-я (толстая), справа 1-я (тонкая).','Горизонтальные — лады. Жирная сверху — порожек, начало грифа.','Точка — куда ставить палец.','Кружок над схемой — струна звучит открытой.','Крестик — эту струну не играть.','Число сбоку — с какого лада схема (у баре).']],
+  ['tip','Запись x02210 — та же схема строкой: лады по струнам от 6-й к 1-й, x — не играть.']]},
+ rhythm:{t:'Ритм и доли',kind:'theory',min:4,lvl:'основы',sub:'Раз-и-два-и, размер 4/4 и 3/4',b:[
+  ['p','Песня делится на такты. В большинстве песен 4 доли: считаем «раз-и-два-и-три-и-четыре-и». На цифры — удар вниз, на «и» — вверх. Рука ходит всё время, даже когда струны не задевает.'],
+  ['listen',[['Метроном 4/4','click4','','сильная доля громче'],['Вальс 3/4','click3','','раз-два-три']]],
+  ['steps',['Найди сильную долю — на ней хочется притопнуть.','Посчитай вслух до 4 или до 3: так узнаешь размер.','Выбирай бой под размер: на 4 — шестёрка, восьмёрка; на 3 — вальсовый.']]]},
+ major:{t:'Мажор и минор',kind:'theory',min:3,lvl:'основы',sub:'Светло и грустно',b:[
+  ['p','Мажор звучит светло и твёрдо, минор — мягко и грустно. Минор помечают буквой m: Am, Dm, Em.'],
+  ['listen',[['A — мажор','A','',''],['Am — минор','Am','','']]],
+  ['chords',[['A','x02220','мажор'],['Am','x02210','минор']]],
+  ['p','Разница — одна нота: у A на 2-й струне 2-й лад, у Am — 1-й лад.']]},
+ key:{t:'Тональность, транспонирование, капо',kind:'theory',min:5,lvl:'полезно',sub:'Как уйти от баре',b:[
+  ['p','Тональность — нота, вокруг которой строится песня. Обычно это первый или последний аккорд.'],
+  ['p','Транспонировать — сдвинуть все аккорды на одинаковое число полутонов. Капо делает то же без смены формы аккордов: зажимает все струны на ладу.'],
+  ['steps',['Песня в F#m неудобна? Капо на 2-й лад и играй формы Em — звучит так же.','Капо на N-м ладу = аккорды сдвигаются на N полутонов вниз.','Кнопки − и + на странице песни делают это сами, а подсказка ищет капо без баре.']],
+  ['go','Попробовать на песне','song:kok']]}
+};
+
+// ===== Дорога развития: этапы и пункты [id, текст, переход] =====
+const ROAD=[
+ {n:'Старт',d:'Гитара настроена, первые аккорды',items:[['tune','Настроить гитару','lesson:guitar'],['ch5','Аккорды Am, Em, C, G, D','push:chords'],['read','Читать схемы аккордов','lesson:diagram'],['four','Ровная четвёрка на 60 BPM','strum:four']]},
+ {n:'Первые бои',d:'Шестёрка и плавные смены',items:[['six','Шестёрка на 70 BPM','strum:six'],['amem','Am ↔ Em: 30 смен за минуту','trainer:Am,Em'],['cg','C ↔ G: 30 смен за минуту','trainer:C,G'],['song1','Первая песня целиком','tab:home']]},
+ {n:'Глушение и восьмёрка',d:'Ритм с «барабаном»',items:[['mute','Глушение ладонью','lesson:mute'],['sixx','Шестёрка с глушением','strum:sixx'],['eight','Восьмёрка на 90 BPM','strum:eight'],['know3','3 песни в «Умею»','tab:home']]},
+ {n:'Обход баре',d:'Замены и капо',items:[['subs','Fmaj7, Bm7, B7 вместо баре','push:chords'],['capo','Капо и транспонирование','lesson:key'],['bass','Бас + удар','lesson:bass']]},
+ {n:'Малое баре',d:'Две струны одним пальцем',items:[['smallf','Малое баре F по 5 минут в день','lesson:barre'],['fc','F ↔ C: 20 смен за минуту','trainer:F,C']]},
+ {n:'Полное баре',d:'F и Bm чисто',items:[['fullf','F: звенят все шесть струн','lesson:barre'],['bm','Bm на 2-м ладу','lesson:barre'],['bsong','Песня с баре целиком','tab:search']]},
+ {n:'Переборы',d:'Пальцами вместо боя',items:[['p4','Перебор четвёрка','strum:p4'],['p6','Перебор шестёрка','strum:p6'],['p8','Медленная песня перебором','strum:p8']]},
+ {n:'Свободная игра',d:'Сам подбираешь и поёшь',items:[['ear','Подобрать песню на слух',null],['ten','10 песен без шпаргалки','tab:home']]}];
+
+// ===== Хранилище (браузер) =====
+const STORE='strumlab.v1';
+const road=new Set(['tune','ch5','read','four','six']), doneL=new Set(), best={};
+const streak={last:'',n:0};
+function save(){try{localStorage.setItem(STORE,JSON.stringify({my:MY,known:[...known],road:[...road],doneL:[...doneL],best,streak}))}catch(e){console.warn('Не сохранилось',e)}}
+function loadStore(){let d=null;try{d=JSON.parse(localStorage.getItem(STORE))}catch(e){console.warn('Хранилище повреждено',e)}
+  if(d){if(Array.isArray(d.my)&&d.my.length)MY.splice(0,MY.length,...d.my);
+    if(Array.isArray(d.known)){known.clear();d.known.forEach(c=>known.add(c))}
+    if(Array.isArray(d.road)){road.clear();d.road.forEach(x=>road.add(x))}
+    (d.doneL||[]).forEach(x=>doneL.add(x));Object.assign(best,d.best||{});Object.assign(streak,d.streak||{})}
+  const day=new Date().toISOString().slice(0,10),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  if(streak.last!==day){streak.n=streak.last===y?streak.n+1:1;streak.last=day;save()}}
+
+// ===== Переходы по data-go="тип:значение" =====
+function go(a){const i=a.indexOf(':'),k=a.slice(0,i),v=a.slice(i+1);
+  if(k==='push')openView(v,'push');
+  else if(k==='tab'){tabGo(v)}
+  else if(k==='strum'){S.strum=STRUMS.find(s=>s.id===v)||STRUMS[0];openView('strum','push')}
+  else if(k==='trainer'){S.pair=v.split(',');openView('trainer','push')}
+  else if(k==='lesson'){S.lesson=v;openView('lesson','push')}
+  else if(k==='lessons'){S.lkind=v;openView('lessons','push')}
+  else if(k==='song')openSong(v)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&phone.contains(b)){e.stopPropagation();go(b.dataset.go)}},true);
+
+// ===== Учёба =====
+function renderStudy(){const next=Object.entries(LESSONS).find(([id,l])=>l.kind==='tech'&&!doneL.has(id))||Object.entries(LESSONS).find(([id])=>!doneL.has(id));
+  const r=$('#resume');
+  if(next){const[id,l]=next;r.dataset.go='lesson:'+id;r.innerHTML=`<span class="ico"><svg class="ic"><use href="#i-play"/></svg></span><span class="m"><small>Продолжить</small><b>${l.t}</b><small>${l.sub} · ${l.min} мин</small></span><svg class="ic chev" style="color:var(--mute);width:18px"><use href="#i-chev"/></svg>`}
+  else{delete r.dataset.go;r.innerHTML='<span class="m"><b>Все уроки пройдены</b><small>Переходи к упражнениям в «Пути»</small></span>'}
+  $('#studyBest').textContent=best['Am-Em']?`Рекорд Am ↔ Em: ${best['Am-Em']} смен`:'Am ↔ Em, C ↔ G, F ↔ C';
+  $$('.hub .hcard',views.study).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'none'}],{duration:D(360),delay:D(40+i*45),easing:EASE,fill:'backwards'}))}
+let lsSeg;
+function renderLessons(){$('#lsTitle').textContent=S.lkind==='theory'?'Теория':'Техника';
+  $$('#lsSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.lkind));requestAnimationFrame(()=>$('#lsSeg').place());
+  $('#lsList').innerHTML=Object.entries(LESSONS).filter(([,l])=>l.kind===S.lkind).map(([id,l])=>`<button class="lrow tap ${doneL.has(id)?'done':''}" data-go="lesson:${id}"><span class="ico"><svg class="ic"><use href="#i-${doneL.has(id)?'check':l.kind==='tech'?'hand':'theory'}"/></svg></span><span class="m"><b>${l.t}</b><small>${l.sub} · ${l.min} мин · ${l.lvl}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('');
+  stagger(views.lessons)}
+seg($('#lsSeg'),b=>{S.lkind=b.dataset.k;renderLessons()});
+function renderLesson(){const L=LESSONS[S.lesson];if(!L)return;
+  $('#lTitle').textContent=L.t;$('#lMeta').textContent=`${L.kind==='tech'?'Техника':'Теория'} · ${L.min} мин · ${L.lvl}`;
+  $('#lBody').innerHTML=L.b.map(([k,v,x])=>
+    k==='p'?`<p>${v}</p>`:k==='h'?`<h3>${v}</h3>`:k==='tip'?`<div class="tipbox">${v}</div>`
+    :k==='steps'?`<ol class="steps">${v.map(t=>`<li>${t}</li>`).join('')}</ol>`
+    :k==='list'?`<ul class="bul">${v.map(t=>`<li>${t}</li>`).join('')}</ul>`
+    :k==='mist'?`<div class="box"><h5>Частые ошибки</h5><ul class="mist">${v.map(t=>`<li>${t}</li>`).join('')}</ul></div>`
+    :k==='listen'?`<div class="listen">${v.map(([lab,snd,tone,sub])=>`<button class="lbtn tap ${tone}" data-snd="${snd}"><i><svg><use href="#i-play"/></svg></i><span>${lab}${sub?`<small>${sub}</small>`:''}</span></button>`).join('')}</div>`
+    :k==='chords'?`<div class="cds">${v.map(([n,sh,note])=>`<figure class="cd"><figcaption>${n}</figcaption>${chordSVG(sh||shapeOf(n))}${note?`<small>${note}</small>`:''}</figure>`).join('')}</div>`
+    :k==='go'?`<button class="cta tap" style="margin:4px 0 0" data-go="${x}"><svg><use href="#i-play"/></svg>${v}</button>`:'').join('')
+    +`<button class="lbtn tap ${doneL.has(S.lesson)?'good':''}" id="lDone"><i><svg class="ic" style="fill:none;stroke:currentColor;stroke-width:3"><use href="#i-check"/></svg></i>${doneL.has(S.lesson)?'Пройдено':'Отметить пройденным'}</button>`;
+  views.lesson.querySelector('.body').scrollTop=0}
+const SOUNDS={open:()=>Sound.strum('Am'),mute:()=>Sound.hit('X','Am'),ring:()=>{Sound.strum('Am',{decay:.6});Sound.strum('Am',{at:.32,decay:.04,vol:.05})},
+  clean:()=>Sound.strum('F',{gap:18}),buzz:()=>Sound.strum('F',{gap:18,buzz:true}),dead:()=>Sound.strum('F',{gap:18,dead:[3,4]}),
+  bassstrum:()=>{const a=Sound.ctx();if(!a)return;for(let i=0;i<6;i++)Sound.hit(i%2?'D':'B','Am',a.currentTime+.05+i*.45)},
+  strings:()=>Sound.strum('000000',{gap:420,decay:1.2}),click4:()=>{for(let i=0;i<8;i++)Sound.click(i*.5,i%4===0)},click3:()=>{for(let i=0;i<6;i++)Sound.click(i*.5,i%3===0)}};
+$('#lBody').addEventListener('click',e=>{const b=e.target.closest('[data-snd]');
+  if(b){const f=SOUNDS[b.dataset.snd]||(()=>Sound.strum(b.dataset.snd));f();b.classList.add('playing');setTimeout(()=>b.classList.remove('playing'),1400);return}
+  if(e.target.closest('#lDone')){doneL.has(S.lesson)?doneL.delete(S.lesson):doneL.add(S.lesson);save();renderLesson();if(doneL.has(S.lesson))toast('Урок пройден');views.lesson.querySelector('.body').scrollTop=1e5}});
+
+// ===== Путь =====
+function curStage(){const i=ROAD.findIndex(st=>st.items.some(([id])=>!road.has(id)));return i<0?ROAD.length-1:i}
+function renderPath(){const ci=curStage(),all=ROAD.flatMap(s=>s.items),pct=Math.round(all.filter(([id])=>road.has(id)).length/all.length*100);
+  $('#streak span').textContent=`${streak.n} ${streak.n%10===1&&streak.n%100!==11?'день':streak.n%10>=2&&streak.n%10<=4&&(streak.n%100<10||streak.n%100>=20)?'дня':'дней'}`;
+  $('#lvl').innerHTML=`<small>Этап ${ci+1} из ${ROAD.length}</small><b>${ROAD[ci].n}</b><span style="font-size:14px;color:var(--mute)">${ROAD[ci].d}</span><div class="bar"><i style="width:0"></i></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('#lvl .bar i').style.width=pct+'%'));
+  $('#roadPct').textContent=pct+'%';
+  const c={want:0,learn:0,know:0};MY.forEach(s=>c[s.st]++);
+  $('#stats3').innerHTML=[['know','Умею'],['learn','Учу'],['want','Хочу']].map(([k,t])=>`<button class="tap" data-stat="${k}"><b style="color:var(--${k==='know'?'ok':k==='learn'?'accent':'ink'})">${c[k]}</b><span>${t}</span></button>`).join('');
+  const todo=ROAD[ci].items.filter(([id,,g])=>!road.has(id)&&g).slice(0,3);
+  $('#today').innerHTML=(todo.length?todo:[['','Повтори любимую песню','tab:home']]).map(([,t,g])=>`<button class="lrow tap" data-go="${g}"><span class="ico" style="background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)"><svg class="ic"><use href="#i-${g.startsWith('trainer')?'timer':g.startsWith('lesson')?'study':g.startsWith('strum')?'strum':'songs'}"/></svg></span><span class="m"><b>${t}</b><small>${g.startsWith('trainer')?'1 минута':g.startsWith('lesson')?'урок':g.startsWith('strum')?'3 минуты с метрономом':'сыграй целиком'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('');
+  $('#road').innerHTML=ROAD.map((st,i)=>{const n=st.items.filter(([id])=>road.has(id)).length,done=n===st.items.length,cls=done?'done':i===ci?'cur':i>ci+1?'lock':'';
+    return `<div class="rstage ${cls}" data-st="${i}"><span class="dot">${done?'✓':i+1}</span><div class="hd"><h4>${st.n}</h4><small>${n}/${st.items.length}</small></div><p>${st.d}</p><div class="bar"><i style="width:${n/st.items.length*100}%"></i></div>
+      ${i===ci||i===ci+1?`<div class="items">${st.items.map(([id,t,g])=>`<div class="item ${road.has(id)?'on':''}"><button class="ck tap" data-road="${id}" aria-label="${t}: отметить" aria-pressed="${road.has(id)}"></button><span class="tx">${t}</span>${g?`<button class="open tap" data-go="${g}">Открыть</button>`:''}</div>`).join('')}</div>`:''}</div>`}).join('');
+  $$('.rstage',views.path).forEach((el,i)=>el.animate([{opacity:0,transform:'translateX(-10px)'},{opacity:1,transform:'none'}],{duration:D(340),delay:D(80+i*40),easing:EASE,fill:'backwards'}))}
+views.path.addEventListener('click',e=>{const r=e.target.closest('[data-road]');
+  if(r){const id=r.dataset.road,was=curStage();road.has(id)?road.delete(id):road.add(id);save();
+    const item=r.parentElement;item.classList.toggle('on',road.has(id));r.setAttribute('aria-pressed',road.has(id));
+    if(road.has(id))r.animate([{transform:'scale(.6)'},{transform:'scale(1.15)'},{transform:'none'}],{duration:D(360),easing:SPRING});
+    setTimeout(()=>{renderPath();if(curStage()>was)toast(`Этап «${ROAD[was].n}» пройден!`)},D(380));return}
+  const st=e.target.closest('[data-stat]');if(st){S.status=st.dataset.stat;$$('#stSeg button').forEach(b=>b.classList.toggle('on',b.dataset.st===S.status));tabGo('home')}});
+
+// ===== Тренажёр смены аккордов =====
+const PAIRS=[['Am','Em'],['C','G'],['Am','Dm'],['G','D'],['Fmaj7','C'],['F','C']];
+const tr={run:false,left:60,n:0,timer:0};
+const pairKey=()=>S.pair.join('-');
+function renderTrainer(){stopTrainer();const[a,b]=S.pair;$('#trTitle').textContent=`${a} ↔ ${b}`;$('#trBest').textContent=best[pairKey()]||0;
+  $('#trPairs').innerHTML=PAIRS.map(p=>`<button class="chip tap ${p.join()===S.pair.join()?'on':''}" data-pair="${p}">${p.join(' ↔ ')}</button>`).join('');
+  $('#trPair').innerHTML=`<figure class="cd on"><figcaption>${a}</figcaption>${chordSVG(shapeOf(a))}</figure><span class="arrow">⇄</span><figure class="cd"><figcaption>${b}</figcaption>${chordSVG(shapeOf(b))}</figure>`;
+  $('#trTime').textContent=60;$('#trTime').classList.remove('low');$('#trN').textContent=0;$('#trTap').textContent='Старт';$('#trTap').classList.remove('run')}
+function stopTrainer(){clearInterval(tr.timer);tr.run=false}
+$('#trPairs').onclick=e=>{const c=e.target.closest('[data-pair]');if(c){S.pair=c.dataset.pair.split(',');renderTrainer()}};
+$('#trTap').onclick=()=>{const btn=$('#trTap');
+  if(!tr.run){tr.run=true;tr.n=0;tr.left=60;btn.textContent='Сменил!';btn.classList.add('run');Sound.strum(S.pair[0],{vol:.04});
+    tr.timer=setInterval(()=>{tr.left--;$('#trTime').textContent=tr.left;$('#trTime').classList.toggle('low',tr.left<=10);if(tr.left<=10)Sound.click(0,false);
+      if(tr.left<=0){stopTrainer();btn.textContent='Ещё раз';btn.classList.remove('run');const k=pairKey(),rec=tr.n>(best[k]||0);
+        if(rec){best[k]=tr.n;save();$('#trBest').textContent=tr.n}
+        toast(rec?`Рекорд: ${tr.n} смен!`:`${tr.n} смен. Рекорд ${best[k]}`);
+        if(tr.n>=30&&k==='Am-Em'&&!road.has('amem')){road.add('amem');save()}
+        if(tr.n>=30&&k==='C-G'&&!road.has('cg')){road.add('cg');save()}
+        if(tr.n>=20&&k==='F-C'&&!road.has('fc')){road.add('fc');save()}}},1000);return}
+  tr.n++;$('#trN').textContent=tr.n;const figs=$$('#trPair .cd');figs.forEach((f,i)=>f.classList.toggle('on',i===tr.n%2));
+  Sound.strum(S.pair[tr.n%2],{vol:.04,decay:.6});$('#trN').animate([{transform:'scale(1.3)'},{transform:'none'}],{duration:D(200),easing:SPRING})};
+
+// ===== Статус песни и карточки каталога =====
+seg($('#songSt'),b=>{$('#songSt .ind').style.opacity=1;const s=S.song;s.st=b.dataset.s;if(!MY.includes(s))MY.unshift(s);save();toast(`«${s.t}»: ${STL[s.st]}`)});
+function syncSongSt(){const st=MY.includes(S.song)?S.song.st:'';$$('#songSt button').forEach(b=>b.classList.toggle('on',b.dataset.s===st));const on=$('#songSt .on');const ind=$('#songSt .ind');ind.style.opacity=on?1:0;if(on)requestAnimationFrame(()=>$('#songSt').place())}
+function openCat(id){const mine=MY.find(m=>m.id===id);if(mine)return openSong(id);const c=CATALOG.find(x=>x.id===id);if(!c)return;
+  S.song={id:c.id,t:c.t,a:c.a,k:c.k,st:'want',strum:'шестёрка',capo:0,bpm:90,text:'# Аккорды (текст добавь сам)\n'+c.ch.map(x=>'['+x+']').join(' ')+'\n'+c.ch.map(x=>'['+x+']').join(' ')};
+  S.shift=0;S.capoAdd=0;openView('song','push')}
+
+const _enter2=enter;enter=function(n,r){_enter2(n,r);
+  if(n==='study')renderStudy();if(n==='lessons')renderLessons();if(n==='lesson'&&!r)renderLesson();if(n==='lesson'&&r)renderLesson();
+  if(n==='path')renderPath();if(n==='trainer'&&!r)renderTrainer();if(n==='song')syncSongSt()};
+const _leave=leave;leave=function(n){_leave(n);if(n==='trainer')stopTrainer()};
+
 // ===== Старт =====
-renderHome(true);renderSearch();renderStrums();renderChords();hydrate(views.chords);
+loadStore();renderHome(true);renderSearch();renderStrums();renderChords();hydrate(views.chords);
 </script>
 </body>
 </html>

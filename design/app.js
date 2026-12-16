@@ -85,8 +85,8 @@ const Sound=(()=>{let ac;const OPENF=[82.41,110,146.83,196,246.94,329.63];
     lp.type='lowpass';lp.frequency.setValueAtTime(f*7,t);lp.frequency.exponentialRampToValueAtTime(f*1.4,t+d);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(lp).connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
-  function noise(t){const n=ac.sampleRate*.05|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
-    const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1500;g.gain.value=.3;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start(t)}
+  function noise(t,v=.3){const n=ac.sampleRate*.05|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
+    const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1500;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start(t)}
   function hit(step,chord,t){if(!ctx())return;t=t??ac.currentTime;
     const fs=[...(shapeOf(chord)||'x02210')].map((c,i)=>c==='x'?0:OPENF[i]*2**(+c/12)),on=fs.filter(Boolean);
     if(step==='D')on.forEach((f,j)=>pluck(f,t+j*.012,.06,1.3));
@@ -94,7 +94,16 @@ const Sound=(()=>{let ac;const OPENF=[82.41,110,146.83,196,246.94,329.63];
     else if(step==='X'){on.forEach((f,j)=>pluck(f,t+j*.005,.05,.06));noise(t)}
     else if(step==='B')pluck(on[0],t,.12,1.5);
     else if(fs[6-step])pluck(fs[6-step],t,.09,1.1)}
-  return{ctx,hit}})();
+  // Аккорд целиком: demo-звуки уроков (чистое баре, дребезг, глухие струны, по одной струне).
+  function strum(chord,o={}){const a=ctx();if(!a)return;const t=a.currentTime+.03+(o.at||0);
+    const sh=/^[x0-9]{6}$/.test(chord)?chord:(shapeOf(chord)||'x02210');let j=0;
+    [...sh].forEach((c,i)=>{if(c==='x')return;const f=OPENF[i]*2**(+c/12),at=t+j++*(o.gap??14)/1000,dead=(o.dead||[]).includes(i);
+      if(dead){pluck(f,at,.03,.05);noise(at,.06);return}
+      pluck(f,at,o.vol??.06,o.decay??1.4);
+      if(o.buzz&&i>=3){pluck(f*1.015,at,.035,.3);noise(at+.015,.1)}})}
+  function click(at,acc){const a=ctx();if(!a)return;const t=a.currentTime+.03+at,o=a.createOscillator(),g=a.createGain();
+    o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(acc?.25:.13,t);g.gain.exponentialRampToValueAtTime(.0005,t+.05);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.06)}
+  return{ctx,hit,strum,click}})();
 
 // Бой по восьмым: звук планируется вперёд (точно), подсветка догоняет через setTimeout.
 const Beat={timer:0,on:false,
