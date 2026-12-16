@@ -1,22 +1,32 @@
-"""
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path, re_path
+from django.views.generic import TemplateView
+from rest_framework.routers import DefaultRouter
+
+from learning import views as lv
+from songs import views as sv
+
+router = DefaultRouter()
+router.register("songs", sv.SongViewSet, basename="song")
+router.register("chords", sv.ChordViewSet)
+router.register("substitutions", sv.SubstitutionViewSet)
+router.register("strums", sv.StrumViewSet)
+router.register("my/songs", lv.UserSongViewSet, basename="usersong")
+
+api = [
+    path("", include(router.urls)),
+    path("auth/me/", lv.MeView.as_view()),
+    path("auth/login/", lv.LoginView.as_view()),
+    path("auth/register/", lv.RegisterView.as_view()),
+    path("auth/logout/", lv.LogoutView.as_view()),
+    path("my/chords/", lv.KnownChordsView.as_view()),
+    path("my/progress/", lv.ProgressView.as_view()),
+    path("my/export/", lv.ExportView.as_view()),
+]
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("admin/", admin.site.urls),
+    path("api/", include(api)),
+    # Всё остальное — одностраничное приложение Vue (index.html из frontend/dist).
+    re_path(r"^(?!api/|admin/|static/).*$", TemplateView.as_view(template_name="index.html")),
 ]

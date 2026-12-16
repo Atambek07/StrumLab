@@ -1,0 +1,108 @@
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from rest_framework.test import APIClient
+
+from songs.models import Song
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def seeded():
+    call_command("seed", verbosity=0)
+
+
+@pytest.fixture
+def user():
+    return get_user_model().objects.create_user("atambek", password="Strong-pass-123")
+
+
+@pytest.fixture
+def client(user):
+    c = APIClient()
+    c.force_authenticate(user)
+    return c
+
+
+def titles(resp):
+    return {s["title"] for s in resp.data["results"]}
+
+
+def test_catalog_is_public_and_filters(seeded):
+    c = APIClient()
+    assert len(titles(c.get("/api/songs/?popular=1"))) == 8
+    no_barre = titles(c.get("/api/songs/?no_barre=1"))
+    assert "Кукушка" in no_barre  # F заменяется на Fmaj7
+    assert "Звезда по имени Солнце" in no_barre
+
+
+def test_search_ignores_kyrgyz_letters(client):
+    client.post("/api/songs/", {"title": "Көк асман", "artist": "Айбек", "raw": "Am  Dm\nВечер"}, format="json")
+    assert titles(client.get("/api/songs/?q=кок")) == {"Көк асман"}
+    assert titles(client.get("/api/songs/?q=КӨК")) == {"Көк асман"}
+
+
+def test_create_parses_paste_and_adds_to_my_songs(client):
+    r = client.post("/api/songs/", {"title": "Тоолор", "raw": "Припев:\nAm    F\nВечер над горой"}, format="json")
+    assert r.status_code == 201, r.data
+    assert r.data["text"] == "# Припев\n[Am]Вечер [F]над горой"
+    assert r.data["chords"] == ["Am", "F"] and r.data["has_barre"] and r.data["barre_free_with_subs"]
+    assert r.data["key"] == "Am"
+    mine = client.get("/api/my/songs/").data
+    assert [m["song"]["title"] for m in mine] == ["Тоолор"] and mine[0]["status"] == "want"
+
+
+def test_create_without_chords_is_rejected(client):
+    r = client.post("/api/songs/", {"title": "Пусто", "raw": "просто текст"}, format="json")
+    assert r.status_code == 400 and "raw" in r.data
+
+
+def test_owner_isolation(client, seeded):
+    other = get_user_model().objects.create_user("other", password="Strong-pass-123")
+    secret = Song.objects.create(title="Чужая", text="[Am]x", owner=other)
+    assert client.get(f"/api/songs/{secret.id}/").status_code == 404
+    assert client.patch(f"/api/songs/{secret.id}/", {"title": "x"}, format="json").status_code == 404
+    assert client.post("/api/my/songs/", {"song_id": secret.id}, format="json").status_code == 400
+    catalog = Song.objects.filter(owner=None).first()
+    assert client.delete(f"/api/songs/{catalog.id}/").status_code == 403
+    assert APIClient().post("/api/songs/", {"title": "x", "raw": "Am"}, format="json").status_code == 403
+
+
+def test_status_upsert_and_list_status(client, seeded):
+    song = Song.objects.get(title="Кукушка")
+    assert client.post("/api/my/songs/", {"song_id": song.id, "status": "learn"}, format="json").status_code == 201
+    assert client.post("/api/my/songs/", {"song_id": song.id, "status": "know"}, format="json").status_code == 200
+    r = client.get("/api/songs/?q=кукушка")
+    assert r.data["results"][0]["my_status"] == "know"
+
+
+def test_my_chords_filter(client, seeded):
+    client.put("/api/my/chords/", {"chords": ["Am", "C", "Dm", "G"]}, format="json")
+    assert "Звезда по имени Солнце" in titles(client.get("/api/songs/?my_chords=1"))
+    assert "Пачка сигарет" not in titles(client.get("/api/songs/?my_chords=1"))
+
+
+def test_progress_streak_and_validation(client):
+    r = client.get("/api/my/progress/")
+    assert r.data["streak_days"] == 1
+    assert client.patch("/api/my/progress/", {"road": ["tune", "ch5"], "best": {"Am-Em": 31}}, format="json").status_code == 200
+    assert client.patch("/api/my/progress/", {"best": {"Am-Em": "много"}}, format="json").status_code == 400
+    assert client.get("/api/my/progress/").data["road"] == ["tune", "ch5"]
+
+
+def test_register_login_logout():
+    c = APIClient(enforce_csrf_checks=False)
+    assert c.post("/api/auth/register/", {"username": "new", "password": "123"}, format="json").status_code == 400
+    assert c.post("/api/auth/register/", {"username": "new", "password": "Gitara-2026!"}, format="json").status_code == 201
+    assert c.get("/api/auth/me/").data["user"]["username"] == "new"
+    c.post("/api/auth/logout/")
+    assert c.get("/api/auth/me/").data["user"] is None
+    assert c.post("/api/auth/login/", {"username": "new", "password": "wrong"}, format="json").status_code == 400
+
+
+def test_export(client):
+    client.post("/api/songs/", {"title": "Своя", "raw": "[Am]ля"}, format="json")
+    r = client.get("/api/my/export/")
+    assert r.status_code == 200 and r.data["own_songs"][0]["title"] == "Своя"
+    assert "attachment" in r["Content-Disposition"]
