@@ -1,0 +1,67 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import Icon from '../components/Icon.vue'
+import LyricsView from '../components/LyricsView.vue'
+import { createBeat } from '../lib/audio'
+import { getSong, getStrums } from '../lib/cache'
+import { showName, substitute, transpose } from '../lib/chords'
+import { useProgress } from '../stores/progress'
+
+const route = useRoute(), router = useRouter(), p = useProgress()
+const song = ref(null), strum = ref(null), error = ref('')
+const shift = +route.query.shift || 0, capo = route.query.capo ?? ''
+const speed = ref(1.2), running = ref(true), wake = ref(null), wakeOk = ref(false)
+const lyr = ref(null), beat = createBeat(), dot = ref(-1)
+const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
+let raf = 0, last = 0
+
+function tick(t) {
+  const el = lyr.value?.$el, dt = Math.min(64, t - last); last = t
+  if (el) {
+    if (running.value) el.scrollTop += speed.value * dt * 0.022
+    const mid = el.scrollTop + el.clientHeight * 0.32
+    for (const n of el.querySelectorAll('p,.lb')) n.style.opacity = Math.max(0.35, 1 - Math.abs(n.offsetTop + n.offsetHeight / 2 - mid) / (el.clientHeight * 0.55)).toFixed(2)
+  }
+  raf = requestAnimationFrame(tick)
+}
+onMounted(async () => {
+  try {
+    song.value = await getSong(route.params.id)
+    if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
+  } catch (e) { error.value = e.message }
+  await nextTick(); last = performance.now(); raf = requestAnimationFrame(tick)
+  try { if ('wakeLock' in navigator) { wake.value = await navigator.wakeLock.request('screen'); wakeOk.value = true } } catch (e) { console.warn('Экран может погаснуть', e) }
+})
+onBeforeUnmount(() => { cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.() })
+const fontStep = () => p.setSetting('font', p.settings.font >= 22 ? 16 : p.settings.font + 3)
+function toggleBeat() {
+  if (beat.state.on) { beat.stop(); dot.value = -1; return }
+  if (!strum.value) return
+  beat.start(() => ({ pattern: strum.value.steps, bpm: song.value.bpm || strum.value.default_bpm, chords: song.value.chords.slice(0, 4).map(map), onStep: (i) => (dot.value = i) }))
+}
+const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
+</script>
+
+<template>
+  <section class="view play">
+    <div class="body">
+      <div class="appbar"><button class="ib fill tap" aria-label="Закрыть" @click="router.back()"><Icon name="close" /></button>
+        <div class="t"><h1 style="font-size:15px">{{ song?.title }}</h1><div>{{ sub }}</div></div>
+        <span class="pill" :class="{ warn: !wakeOk }" :title="wakeOk ? 'Экран не гаснет во время игры' : 'Браузер не держит экран: увеличь время блокировки в настройках телефона'"><i />{{ wakeOk ? 'Не гаснет' : 'Может погаснуть' }}</span></div>
+      <div v-if="error" class="err-box">{{ error }}</div>
+      <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" @click="running = !running" />
+    </div>
+    <div class="playbar">
+      <div class="r"><span style="font-size:12px;color:var(--mute);width:70px">Прокрутка</span>
+        <input v-model.number="speed" type="range" class="range" min="0" max="3" step="0.1" aria-label="Скорость прокрутки" :style="{ '--p': (speed / 3) * 100 + '%' }" />
+        <b style="font:700 14px var(--f-chord);width:40px;text-align:right">{{ speed.toFixed(1) }}×</b></div>
+      <div class="r">
+        <button class="pb tap" aria-label="Размер шрифта" @click="fontStep">Aa</button>
+        <button v-if="strum" class="pb tap" :class="{ on: beat.state.on }" aria-label="Бой" @click="toggleBeat"><Icon name="strum" /><span class="beatdots"><i v-for="i in strum.steps.length" :key="i" :class="{ on: i - 1 === dot }" /></span></button>
+        <span class="pb" style="background:none">♩ {{ song?.bpm || strum?.default_bpm || '—' }}</span>
+        <button class="pb go tap" style="margin-left:auto" :aria-label="running ? 'Пауза' : 'Продолжить'" @click="running = !running"><Icon :name="running ? 'pause' : 'play'" /></button>
+      </div>
+    </div>
+  </section>
+</template>

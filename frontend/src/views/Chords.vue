@@ -1,0 +1,31 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import ChordDiagram from '../components/ChordDiagram.vue'
+import Icon from '../components/Icon.vue'
+import { BARRE, OPEN, isBarre } from '../lib/chords'
+import { useProgress } from '../stores/progress'
+
+const router = useRouter(), p = useProgress()
+const ALL = ['Am', 'C', 'D', 'Dm', 'Em', 'E', 'G', 'A', 'E7', 'A7', 'D7', 'G7', 'B7', 'Am7', 'Em7', 'Dm7', 'Cadd9', 'Fmaj7', 'Bm7', 'Asus2', 'F', 'Bm', 'F#m', 'C#m', 'B', 'Gm']
+const f = ref('all')
+const list = computed(() => ALL.filter((c) => (OPEN[c] || BARRE[c]) && (f.value === 'all' || (f.value === 'known' ? p.known.includes(c) : f.value === 'new' ? !p.known.includes(c) : isBarre(c)))))
+const CH = [['all', 'Все'], ['known', 'Умею'], ['new', 'Не умею'], ['barre', 'Баре']]
+const SUB = [['F', 'Fmaj7', 'Мягче звучит, подходит почти везде'], ['Bm', 'Bm7', 'Или капо на 2 лад и Am'], ['B', 'B7', 'Открытая аппликатура']]
+</script>
+<template>
+  <section class="view">
+    <div class="body scroll">
+      <div class="appbar"><button class="ib tap" aria-label="Назад" @click="router.back()"><Icon name="back" /></button><h1>Аккорды</h1><span style="font-size:13px;color:var(--mute)">умею {{ p.known.length }}</span></div>
+      <div class="chips"><button v-for="[k, t] in CH" :key="k" class="chip tap" :class="{ on: f === k }" @click="f = k">{{ t }}</button></div>
+      <div style="font-size:12px;color:var(--mute)">Нажми на аккорд, чтобы отметить «умею»</div>
+      <div class="cgrid">
+        <button v-for="c in list" :key="c" class="tap" style="all:unset;display:block;cursor:pointer" :aria-pressed="p.known.includes(c)" :aria-label="c + (p.known.includes(c) ? ', умею' : '')" @click="p.toggle('known', c)">
+          <ChordDiagram :name="c" :h="p.settings.h" :class="{ known: p.known.includes(c), barre: isBarre(c) }" />
+        </button>
+      </div>
+      <div class="sec-h">Замены для баре</div>
+      <div v-for="[a, b, note] in SUB" :key="a" class="sub"><ChordDiagram :name="a" /><span class="arrow">→</span><ChordDiagram :name="b" /><p><b>{{ b }}.</b> {{ note }}</p></div>
+    </div>
+  </section>
+</template>

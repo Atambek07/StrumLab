@@ -1,0 +1,76 @@
+import { defineStore } from 'pinia'
+import { api } from '../lib/api'
+
+const KEY = 'strumlab.v2'
+const today = () => new Date().toLocaleDateString('sv')
+const yesterday = () => new Date(Date.now() - 864e5).toLocaleDateString('sv')
+
+function readLocal() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { console.warn('Локальные данные повреждены', e); return {} }
+}
+
+export const useProgress = defineStore('progress', {
+  state: () => {
+    const d = readLocal()
+    return {
+      known: d.known || ['Am', 'C', 'D', 'Dm', 'Em', 'G', 'E7', 'A', 'Fmaj7'],
+      road: d.road || ['tune', 'ch5', 'read', 'four'],
+      lessons: d.lessons || [],
+      best: d.best || {},
+      streak: d.streak || { last: '', n: 0 },
+      settings: { theme: 'dark', font: 16, h: false, subs: true, ...(d.settings || {}) },
+      synced: false,
+    }
+  },
+  actions: {
+    touch() {
+      if (this.streak.last === today()) return
+      this.streak = { last: today(), n: this.streak.last === yesterday() ? this.streak.n + 1 : 1 }
+      this.save()
+    },
+    has(list, id) { return this[list].includes(id) },
+    toggle(list, id) {
+      const i = this[list].indexOf(id)
+      if (i >= 0) this[list].splice(i, 1); else this[list].push(id)
+      this.save(list === 'known')
+    },
+    setBest(pair, n) {
+      if (n <= (this.best[pair] || 0)) return false
+      this.best[pair] = n; this.save(); return true
+    },
+    setSetting(k, v) { this.settings[k] = v; this.save() },
+    save(chordsChanged = false) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ known: this.known, road: this.road, lessons: this.lessons, best: this.best, streak: this.streak, settings: this.settings }))
+      } catch (e) { console.warn('Не сохранилось локально', e) }
+      if (this.synced) this.pushLater(chordsChanged)
+    },
+    pushLater(chordsChanged) {
+      clearTimeout(this._t)
+      this._chords = this._chords || chordsChanged
+      this._t = setTimeout(async () => {
+        try {
+          await api('my/progress/', { method: 'PATCH', body: { road: this.road, lessons: this.lessons, best: this.best, settings: this.settings } })
+          if (this._chords) await api('my/chords/', { method: 'PUT', body: { chords: this.known } })
+          this._chords = false
+        } catch (e) { console.warn('Прогресс не отправился на сервер, останется локально', e) }
+      }, 800)
+    },
+    // После входа: объединяем локальное с серверным, чтобы ничего не потерять.
+    async syncFromServer() {
+      try {
+        const [p, k] = await Promise.all([api('my/progress/'), api('my/chords/')])
+        const union = (a, b) => [...new Set([...(a || []), ...(b || [])])]
+        this.road = union(this.road, p.road)
+        this.lessons = union(this.lessons, p.lessons)
+        for (const [pair, n] of Object.entries(p.best || {})) this.best[pair] = Math.max(n, this.best[pair] || 0)
+        if (k.chords.length) this.known = union(this.known, k.chords)
+        this.settings = { ...this.settings, ...(p.settings || {}) }
+        this.streak = { last: today(), n: Math.max(p.streak_days || 1, this.streak.n) }
+        this.synced = true
+        this.save(true)
+      } catch (e) { console.warn('Не удалось загрузить прогресс с сервера', e) }
+    },
+    unsync() { this.synced = false },
+  },
+})

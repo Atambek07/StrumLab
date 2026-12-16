@@ -1,0 +1,99 @@
+// Логика аккордов. Тот же алгоритм на сервере: backend/songs/chordpro.py — меняй оба вместе.
+export const OPEN = {
+  Am: 'x02210', A: 'x02220', A7: 'x02020', Am7: 'x02010', Amaj7: 'x02120', Asus2: 'x02200', Asus4: 'x02230',
+  C: 'x32010', C7: 'x32310', Cmaj7: 'x32000', Cadd9: 'x32030',
+  D: 'xx0232', Dm: 'xx0231', D7: 'xx0212', Dm7: 'xx0211', Dmaj7: 'xx0222', Dsus2: 'xx0230', Dsus4: 'xx0233',
+  E: '022100', Em: '022000', E7: '020100', Em7: '020000', Esus4: '022200',
+  G: '320003', G7: '320001', Gmaj7: '320002', Fmaj7: 'xx3210', B7: 'x21202', Bm7: 'x20202',
+}
+export const BARRE = {
+  F: '133211', Fm: '133111', F7: '131211', 'F#': '244322', 'F#m': '244222', 'F#7': '242322', Gm: '355333',
+  'G#': '466544', 'G#m': '466444', Bb: 'x13331', Bbm: 'x13321', B: 'x24442', Bm: 'x24432', Cm: 'x35543',
+  'C#': 'x46664', 'C#m': 'x46654', Eb: 'x68886', Ebm: 'x68876',
+}
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
+const ALIAS = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', Ab: 'G#', 'A#': 'Bb', H: 'B', Cb: 'B', Fb: 'E' }
+export const SUBS = { F: 'Fmaj7', Bm: 'Bm7', B: 'B7' }
+export const CHORD_RE = /^[A-H](#|b)?(maj7|maj|m7|m|7|sus2|sus4|add9|dim|aug|6|9)*(\/[A-H](#|b)?)?$/
+
+export function splitChord(c) {
+  const m = /^([A-H])(#|b)?(.*)$/.exec(c)
+  if (!m) return null
+  const r = m[1] + (m[2] || '')
+  return { r: ALIAS[r] || r, s: m[3] }
+}
+export const normalize = (c) => { const p = splitChord(c); return p ? p.r + p.s : c }
+export function transpose(c, k) {
+  const p = splitChord(c)
+  if (!p || NOTES.indexOf(p.r) < 0) return c
+  return NOTES[(NOTES.indexOf(p.r) + k + 120) % 12] + p.s
+}
+export const substitute = (c) => SUBS[normalize(c)] || normalize(c)
+export const isBarre = (c) => !OPEN[normalize(c).split('/')[0]]
+export const shapeOf = (c) => OPEN[c] || BARRE[c] || OPEN[normalize(c).split('/')[0]] || BARRE[normalize(c).split('/')[0]] || null
+export const showName = (c, h) => (h ? c.replace(/^B(?!b)/, 'H') : c)
+
+export function chordsIn(text) {
+  return [...new Set([...(text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim()).filter((c) => CHORD_RE.test(c)).map(normalize))]
+}
+export const isChordLine = (l) => !!l.trim() && l.trim().split(/\s+/).every((x) => CHORD_RE.test(x))
+
+export function toChordPro(raw) {
+  const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i], next = L[i + 1]
+    if (/^\s*[^\s[].{0,30}:\s*$/.test(l) && !isChordLine(l)) { out.push('# ' + l.trim().slice(0, -1)); continue }
+    if (isChordLine(l) && next != null && next.trim() && !isChordLine(next)) {
+      let t = next
+      for (const m of [...l.matchAll(/\S+/g)].reverse()) { const c = m.index; t = t.padEnd(c); t = t.slice(0, c) + '[' + m[0] + ']' + t.slice(c) }
+      out.push(t.replace(/\s+$/, '')); i++; continue
+    }
+    out.push(isChordLine(l) ? l.trim().split(/\s+/).map((c) => '[' + c + ']').join(' ') : l)
+  }
+  return out.join('\n')
+}
+
+// ChordPro → строки для отрисовки: подпись части, пустая строка или строка из сегментов {chord, word, rest}.
+export function parseChordPro(text) {
+  return (text || '').trim().split('\n').map((line) => {
+    if (line.startsWith('#')) return { type: 'label', text: line.slice(1).trim() }
+    if (!line.trim()) return { type: 'blank' }
+    const parts = line.split(/\[([^\]]+)\]/), segs = [{ chord: null, word: '', rest: parts[0] }]
+    for (let i = 1; i < parts.length; i += 2) {
+      const rest = parts[i + 1] || '', word = /^\S*/.exec(rest)[0]
+      segs.push({ chord: parts[i].trim(), word: word || ' ', rest: rest.slice(word.length) })
+    }
+    return { type: 'line', segs }
+  })
+}
+
+// Наименьший капо, при котором все аккорды открытые; −1 — не получается.
+export function capoFix(chords, shift, subs) {
+  for (let k = 1; k <= 7; k++) {
+    if (chords.every((c) => { const t = transpose(c, shift - k); return !isBarre(subs ? substitute(t) : t) })) return k
+  }
+  return -1
+}
+
+// Схема аккорда SVG из записи x02210 (6-я струна слева).
+export function chordSVG(shape) {
+  const f = [...(shape || 'xxxxxx')].map((c) => (c === 'x' ? -1 : +c)), played = f.filter((v) => v > 0)
+  const base = played.length && Math.max(...played) > 4 ? Math.min(...played) : 1, rows = 4
+  const x = (i) => 8 + i * 9, y = (j) => 16 + j * 11
+  let g = ''
+  for (let i = 0; i < 6; i++) g += `<line x1="${x(i)}" y1="${y(0)}" x2="${x(i)}" y2="${y(rows)}" stroke="currentColor" stroke-opacity=".5"/>`
+  for (let j = 0; j <= rows; j++) g += `<line x1="${x(0)}" y1="${y(j)}" x2="${x(5)}" y2="${y(j)}" stroke="currentColor" stroke-width="${j || base > 1 ? 1 : 3}" stroke-opacity="${j ? 0.5 : 1}"/>`
+  if (base > 1) g += `<text x="${x(5) + 4}" y="${y(1) - 3}" font-size="8" fill="currentColor">${base}</text>`
+  const min = played.length ? Math.min(...played) : 0, lo = f.findIndex((v) => v >= 0)
+  if (played.filter((v) => v === min).length >= 3 && f[5] === min && f[lo] === min)
+    g += `<rect x="${x(lo) - 3.5}" y="${y(min - base + 1) - 9}" width="${x(5) - x(lo) + 7}" height="7" rx="3.5" class="dot"/>`
+  f.forEach((v, i) => {
+    if (v < 0) g += `<text x="${x(i)}" y="10" text-anchor="middle" font-size="8" fill="currentColor" fill-opacity=".7">×</text>`
+    else if (v === 0) g += `<circle cx="${x(i)}" cy="7" r="2.6" fill="none" stroke="currentColor"/>`
+    else g += `<circle cx="${x(i)}" cy="${y(v - base + 1) - 5.5}" r="3.6" class="dot"/>`
+  })
+  return `<svg viewBox="0 0 61 ${y(rows) + 3}" aria-hidden="true">${g}</svg>`
+}
+
+export const STRUM_SYM = { D: '↓', U: '↑', X: '×', B: 'Б', '-': '·', 1: '1', 2: '2', 3: '3' }
+export const strumCounts = (p) => (p.length === 6 ? ['1', 'и', '2', 'и', '3', 'и'] : ['1', 'и', '2', 'и', '3', 'и', '4', 'и'])
