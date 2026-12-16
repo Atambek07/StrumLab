@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { capoFix, chordsIn, isBarre, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
+
+describe('chords', () => {
+  it('transposes like the backend', () => {
+    expect(transpose('Am', 2)).toBe('Bm')
+    expect(transpose('A#m', 0)).toBe('Bbm')
+    expect(transpose('Hm', -2)).toBe('Am')
+    expect(transpose('D/F#', 2)).toBe('E/F#')
+  })
+  it('knows barre and substitutions', () => {
+    expect(isBarre('F')).toBe(true)
+    expect(isBarre('Fmaj7')).toBe(false)
+    expect(substitute('Bm')).toBe('Bm7')
+    expect(showName('Bm', true)).toBe('Hm')
+    expect(showName('Bb', true)).toBe('Bb')
+  })
+  it('parses paste into ChordPro', () => {
+    expect(toChordPro('Am    Dm\nВечер над горой')).toBe('[Am]Вечер [Dm]над горой')
+    expect(toChordPro('Припев:\n[C]Ала-Тоо')).toBe('# Припев\n[C]Ала-Тоо')
+    expect(chordsIn('[Am]a [G]b [Am]c [Hm]d [Куплет]')).toEqual(['Am', 'G', 'Bm'])
+  })
+  it('splits lines into chord segments', () => {
+    const [line] = parseChordPro('[Am]Вечер опустился [Dm]на горы')
+    expect(line.segs.map((s) => [s.chord, s.word, s.rest])).toEqual([[null, '', ''], ['Am', 'Вечер', ' опустился '], ['Dm', 'на', ' горы']])
+  })
+  it('finds capo without barre', () => {
+    expect(capoFix(['F#m', 'D', 'A', 'E'], 0, true)).toBe(2)
+    expect(capoFix(['F', 'C'], 0, false)).toBe(3)
+  })
+})

@@ -1,0 +1,43 @@
+<script setup>
+import { computed, ref } from 'vue'
+import Icon from '../components/Icon.vue'
+import SegControl from '../components/SegControl.vue'
+import SongCard from '../components/SongCard.vue'
+import { useAuth } from '../stores/auth'
+import { useLibrary } from '../stores/library'
+import { useProgress } from '../stores/progress'
+import { showName, transpose } from '../lib/chords'
+
+const auth = useAuth(), lib = useLibrary(), p = useProgress()
+const status = ref(sessionStorage.getItem('st') || 'learn')
+const opts = computed(() => [['learn', 'Учу'], ['know', 'Умею'], ['want', 'Хочу']].map(([value, label]) => ({ value, label, count: lib.counts[value] })))
+const list = computed(() => lib.byStatus(status.value))
+function pick(v) { status.value = v; sessionStorage.setItem('st', v) }
+const EMPTY = { learn: 'Ничего не учишь. Отметь песню «Учу» на её странице.', know: 'Здесь будут песни, которые играешь уверенно.', want: 'Найди песню в поиске или нажми «+».' }
+</script>
+
+<template>
+  <section class="view tabbed">
+    <div class="body">
+      <div class="appbar"><h1>Мои песни</h1><router-link to="/settings" class="ib fill tap" aria-label="Настройки"><svg><use href="#i-gear" /></svg></router-link></div>
+      <router-link to="/search" class="search tap"><Icon name="search" />Название или исполнитель</router-link>
+      <template v-if="auth.user">
+        <SegControl :options="opts" :model-value="status" label="Статус" @update:model-value="pick" />
+        <div v-if="lib.error" class="err-box">{{ lib.error }} <button class="txt-btn" @click="lib.load()">Повторить</button></div>
+        <div class="list">
+          <router-link v-for="(m, i) in list" :key="m.id" :to="`/song/${m.song.id}`" class="card tap" :style="{ animationDelay: i * 35 + 'ms' }">
+            <SongCard :song="m.song" />
+            <div class="key">{{ showName(transpose(m.song.key || '?', m.transpose), p.settings.h) }}</div>
+          </router-link>
+          <div v-if="lib.loaded && !list.length" class="empty"><b>Пока пусто</b>{{ EMPTY[status] }}</div>
+          <div v-if="lib.loading && !lib.loaded" class="empty">Загружаю песни…</div>
+        </div>
+      </template>
+      <div v-else-if="auth.ready" class="empty">
+        <b>Войди, чтобы собрать свой песенник</b>Песни, статусы и прогресс будут видны с любого устройства. Каталог, бои и уроки работают и без входа.
+        <router-link to="/login" class="cta tap">Войти или создать аккаунт</router-link>
+      </div>
+    </div>
+    <router-link :to="auth.user ? '/add' : '/login'" class="fab tap" aria-label="Добавить песню"><Icon name="plus" /></router-link>
+  </section>
+</template>

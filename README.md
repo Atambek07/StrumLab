@@ -1,9 +1,46 @@
 # StrumLab
 
-Гитарный песенник для начинающих: свои песни с аккордами над словами, фильтр «без баре», подбор капо, транспонирование, бои и переборы, режим игры. PWA для телефона.
+Гитарный песенник для начинающих: свои песни с аккордами над словами, фильтр «без баре», подбор капо, транспонирование, бои и переборы со звуком, уроки техники и теории, путь развития и тренажёр смены аккордов. Сайт для телефона (PWA — следующий шаг).
 
-Стек (план): Django + DRF, PostgreSQL, Vue 3 + Vite + Pinia, vite-plugin-pwa.
+## Стек
+- `backend/` — Django 5.2, DRF, сессии Django; SQLite локально, PostgreSQL через `DATABASE_URL`.
+- `frontend/` — Vue 3, Vite, Pinia, Vue Router, Vitest.
+- `design/` — дизайн: `prototype.html` (живой прототип), `mockups.html` (холст экранов), `app.css`/`app.js`.
+- Логика аккордов продублирована: `backend/songs/chordpro.py` и `frontend/src/lib/chords.js`. Меняй обе и запускай оба набора тестов.
 
-## Структура
-- `design/` — макеты экранов (`design/mockups.html`, открыть в браузере)
-- `docs/` — описание проекта и решения
+## Запуск для разработки
+```bash
+cd backend
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+cp .env.example .env   # переменные читаются из окружения: export $(grep -v '^#' .env | xargs)
+DJANGO_DEBUG=1 .venv/bin/python manage.py migrate
+DJANGO_DEBUG=1 .venv/bin/python manage.py seed        # аккорды, бои, популярные песни
+DJANGO_DEBUG=1 .venv/bin/python manage.py runserver 127.0.0.1:8000
+```
+```bash
+cd frontend && npm ci && npm run dev   # http://localhost:5173, /api проксируется на Django
+```
+Локальный тестовый пользователь (только для `localhost`): `demo` / `Gitara-demo-2026`. Админка: `createsuperuser`, затем `/admin/`.
+
+## Тесты
+```bash
+cd backend && .venv/bin/python -m pytest -q
+cd frontend && npm test
+```
+
+## Продакшен (один сервис)
+`npm run build` в `frontend/` → `collectstatic` в `backend/` → Django отдаёт и API, и Vue (WhiteNoise). Нужны `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`.
+
+## API
+| Метод | Путь | Что |
+|---|---|---|
+| GET | `/api/songs/?q=&popular=1&no_barre=1&my_chords=1&lang=ky&level=easy&own=1` | каталог + свои песни |
+| GET/POST/PATCH/DELETE | `/api/songs/{id}/` | песня; `raw` — текст с сайта, разберётся сам |
+| GET/POST/PATCH | `/api/my/songs/` | статусы «хочу / учу / умею», тон, капо |
+| GET/PUT | `/api/my/chords/` | аккорды «умею» |
+| GET/PATCH | `/api/my/progress/` | дорога, уроки, рекорды, серия дней, настройки |
+| GET | `/api/my/export/` | резервная копия одним файлом |
+| GET | `/api/chords/`, `/api/strums/`, `/api/substitutions/` | справочники |
+| POST | `/api/auth/login/`, `register/`, `logout/`; GET `me/` | вход |
+
+Описание продукта: https://claude.ai/artifact/NqwfKnrB4TnigwZiWvGeYT

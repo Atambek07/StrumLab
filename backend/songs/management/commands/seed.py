@@ -1,0 +1,59 @@
+"""Стартовые аккорды, замены, бои и популярные песни. Повторный запуск обновляет, а не дублирует."""
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from songs.chordpro import OPEN
+from songs.models import Chord, ChordSubstitution, Song, StrumPattern
+
+BARRE = {
+    "F": "133211", "Fm": "133111", "F7": "131211", "F#": "244322", "F#m": "244222", "F#7": "242322",
+    "Gm": "355333", "G#": "466544", "G#m": "466444", "Bb": "x13331", "Bbm": "x13321", "B": "x24442",
+    "Bm": "x24432", "Cm": "x35543", "C#": "x46664", "C#m": "x46654", "Eb": "x68886", "Ebm": "x68876",
+}
+SUBS = [("F", "Fmaj7", "Мягче звучит, подходит почти везде"), ("Bm", "Bm7", "Или капо на 2 лад и Am"), ("B", "B7", "Открытая аппликатура")]
+STRUMS = [
+    ("six", "Шестёрка", "strum", "4/4", "D-DU-UDU", 70, "Самый популярный бой", "Вниз, пауза, вниз-вверх, пауза, вверх, вниз-вверх. На паузе рука проходит над струнами."),
+    ("six-mute", "Шестёрка с глушением", "strum", "4/4", "D-XU-UXU", 70, "Глушение на 2 и 4", "Как шестёрка, но удары на «два» и «четыре» глушатся ребром ладони."),
+    ("four", "Четвёрка", "strum", "4/4", "DUDU", 70, "Самый простой", "Вниз, вверх, вниз, вверх ровно. Акцент на первый удар."),
+    ("eight", "Восьмёрка", "strum", "4/4", "DUDUDUDU", 90, "Каждая восьмая", "Восемь ударов подряд, акцент на «раз». Для быстрых песен."),
+    ("tsoi", "Цой", "strum", "4/4", "DUXUDUX-", 100, "Бой группы «Кино»", "Вниз, вверх, глушение, вверх, вниз, вверх, глушение и короткая пауза."),
+    ("waltz", "Вальсовый", "strum", "3/4", "B-D-D-", 80, "Для песен на три", "Бас, удар вниз, удар вниз: «раз-два-три»."),
+    ("pick-4", "Перебор четвёрка", "pick", "4/4", "B321", 70, "Самый простой перебор", "Большой палец — бас, затем 3, 2, 1 струна."),
+    ("pick-6", "Перебор шестёрка", "pick", "3/4", "B32123", 70, "Для медленных песен на три", "Бас, 3, 2, 1, 2, 3 — туда и обратно."),
+    ("pick-8", "Перебор восьмёрка", "pick", "4/4", "B3231323", 70, "Для медленных песен на четыре", "Бас, 3, 2, 3, 1, 3, 2, 3."),
+]
+# Аккорды — примерный подбор, без текста песен (авторские права). Перед игрой сверить с источником.
+POPULAR = [
+    ("Звезда по имени Солнце", "Кино", "Am C Dm G", "six", "easy"),
+    ("Группа крови", "Кино", "Am C Dm G", "tsoi", "easy"),
+    ("Пачка сигарет", "Кино", "Am Em G D", "six", "easy"),
+    ("Кукушка", "Кино", "Am F C G", "six", "medium"),
+    ("Спокойная ночь", "Кино", "Em C G D", "six", "medium"),
+    ("Выхода нет", "Сплин", "Am F C G", "eight", "easy"),
+    ("Всё идёт по плану", "Гражданская оборона", "C Am F G", "eight", "easy"),
+    ("Что такое осень", "ДДТ", "Am Dm G C E", "six", "medium"),
+]
+
+
+class Command(BaseCommand):
+    help = "Заполнить справочники и каталог популярных песен"
+
+    @transaction.atomic
+    def handle(self, *args, **opts):
+        for i, (name, shape) in enumerate(OPEN.items()):
+            Chord.objects.update_or_create(name=name, defaults={"shape": shape, "is_barre": False, "order": i})
+        for i, (name, shape) in enumerate(BARRE.items()):
+            Chord.objects.update_or_create(name=name, defaults={"shape": shape, "is_barre": True, "order": 100 + i})
+        for chord, rep, note in SUBS:
+            ChordSubstitution.objects.update_or_create(chord=chord, defaults={"replacement": rep, "note": note})
+        strums = {}
+        for i, (slug, name, kind, meter, steps, bpm, level, how) in enumerate(STRUMS):
+            strums[slug], _ = StrumPattern.objects.update_or_create(slug=slug, defaults=dict(
+                name=name, kind=kind, meter=meter, steps=steps, default_bpm=bpm, level=level, how=how, order=i))
+        for title, artist, chords, strum, level in POPULAR:
+            line = " ".join(f"[{c}]" for c in chords.split())
+            song, _ = Song.objects.update_or_create(title=title, artist=artist, owner=None, defaults=dict(
+                language=Song.Lang.RU, text=f"# Аккорды (примерный подбор)\n{line}", strum=strums[strum],
+                level=level, is_popular=True, strum_source=Song.StrumSource.SUGGESTED))
+        self.stdout.write(self.style.SUCCESS(
+            f"Аккордов {Chord.objects.count()}, боёв {StrumPattern.objects.count()}, песен в каталоге {Song.objects.filter(owner=None).count()}"))
