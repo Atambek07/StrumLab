@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100d">
+<title>StrumLab — живой прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=3">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 700px at 50% 20%,#2a1c10 0%,#0b0908 60%) fixed;color:#e9e1d6;font:14px/1.5 "Golos Text",system-ui,sans-serif;display:grid;grid-template-columns:1fr 410px 1fr;gap:48px;align-items:center;min-height:100vh;padding:24px}
+aside{max-width:340px}
+aside.l{justify-self:end}
+aside h1{font:700 22px Unbounded,sans-serif;margin:0 0 4px}
+aside h1 span{color:#f0b03c}
+aside p{color:#a7988a;margin:0 0 18px}
+aside h2{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.1em;color:#a7988a;margin:22px 0 8px}
+.sc{display:flex;flex-direction:column;gap:6px}
+.sc button{font:inherit;text-align:left;color:#e9e1d6;background:#1a1512;border:1px solid #2e2620;border-radius:12px;padding:10px 12px;cursor:pointer;transition:border-color .2s,transform .12s}
+.sc button:hover{border-color:#f0b03c}
+.sc button:active{transform:scale(.98)}
+.sc button small{display:block;color:#a7988a}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+td{padding:6px 8px 6px 0;border-bottom:1px solid #2a221d;vertical-align:top}
+td:first-child{color:#e9e1d6;white-space:nowrap}
+td:last-child{color:#a7988a;font-family:"JetBrains Mono",monospace;font-size:11.5px}
+a.back{color:#a7988a;font-size:13px}
+
+.proto.phone{width:410px;height:868px;padding:12px;border-radius:52px;box-shadow:0 0 0 1px #3a2f28,0 0 0 7px #141110,0 50px 100px -30px rgb(0 0 0 / .9),0 0 120px -40px rgb(240 176 60 / .25)}
+.proto .scr{border-radius:40px}
+.island{position:absolute;top:9px;left:50%;translate:-50% 0;width:104px;height:30px;border-radius:20px;background:#000;z-index:50}
+.proto .sb{padding:14px 30px 6px;position:relative;z-index:40}
+.stage{position:relative;flex:1;overflow:hidden}
+.view{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg);overflow:hidden}
+.view.on{display:flex}
+.view.tabbed .body{padding-bottom:96px}
+.proto .tabbar{position:absolute;left:0;right:0;bottom:0;z-index:30;transition:transform .34s var(--ease);height:84px;padding-bottom:22px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px)}
+.proto .tabbar.away{transform:translateY(110%)}
+.proto .tab{position:relative}
+.proto .tab svg{transition:transform .3s var(--spring)}
+.proto .tab.on svg{transform:translateY(-2px) scale(1.08)}
+.proto .tab.on::before{content:"";position:absolute;top:-6px;width:24px;height:3px;border-radius:2px;background:var(--accent)}
+.proto .fab{bottom:104px;z-index:5;transition:transform .3s var(--spring)}
+.proto .fab:active{transform:scale(.92) rotate(45deg)}
+
+.body.scroll,.list.scroll{min-height:0}
+.view .list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:8px;margin:0 -16px;padding-inline:16px}
+.view .list::-webkit-scrollbar{display:none}
+.card{width:100%;text-align:left}
+.count{font-size:13px;color:var(--mute);min-height:20px}
+.empty{text-align:center;color:var(--mute);padding:28px 12px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.search input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:16px}
+.search input::placeholder{color:var(--mute)}
+.add.done{background:var(--ok);border-color:var(--ok);color:#0d1a12}
+
+/* песня */
+.meta button{background:var(--surface);border-radius:12px;padding:8px 6px;text-align:center}
+.hint{cursor:pointer;text-align:left}
+.hint b.w{color:var(--warn)}
+.hint u{text-decoration:none;color:var(--accent);font-weight:600}
+.lyr.scroll{flex:1;min-height:0;padding-bottom:24px}
+.song-strum{display:flex;gap:8px;align-items:center}
+.song-strum .strum{flex:1}
+.song-strum .mini{width:44px;height:44px;border-radius:12px;background:var(--surface);display:grid;place-items:center;flex:none}
+.song-strum .mini svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.view[data-view=song] .body{gap:10px;padding-bottom:0}
+.cta{margin-top:8px}
+
+/* режим игры */
+.play .lyr{scroll-behavior:auto}
+.play .lyr p,.play .lyr .lb{transition:opacity .25s}
+.play .lyr::before{content:"";display:block;height:30%}
+.play .lyr::after{content:"";display:block;height:60%}
+.pill.warn i{background:var(--warn)}
+.beatdots{display:flex;gap:3px}
+.beatdots i{width:5px;height:5px;border-radius:50%;background:var(--line);transition:background-color .08s,transform .12s}
+.beatdots i.on{background:var(--accent);transform:scale(1.5)}
+.pb.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface-2));color:var(--accent)}
+
+/* бой */
+.nowchord{font:700 64px/1 var(--f-chord);color:var(--chord);text-align:center;padding:6px 0 2px;letter-spacing:-.02em}
+.nowchord small{display:block;font:600 12px var(--f-ui);color:var(--mute);letter-spacing:0;margin-top:6px}
+.sound{transition:opacity .3s,max-height .4s var(--ease),padding .4s,margin .4s;max-height:90px;overflow:hidden}
+.sound.gone{opacity:0;max-height:0;padding-block:0;margin-top:-12px}
+
+/* шторка */
+.view.sheet{background:transparent;justify-content:flex-end}
+.panel{background:var(--bg);border-radius:26px 26px 0 0;height:calc(100% - 14px);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgb(0 0 0 / .4)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0;flex:none}
+.panel .body{overflow-y:auto;scrollbar-width:none}
+textarea.inp{resize:none;min-height:150px;font:600 13px/1.45 var(--f-chord);white-space:pre;overflow:auto;outline:none}
+textarea.inp:focus,input.inp:focus{border-color:var(--accent)}
+input.inp{outline:none;width:100%}
+select.inp{appearance:none;outline:none;width:100%}
+.parsed{display:flex;flex-wrap:wrap;gap:6px;min-height:28px}
+.parsed span{height:28px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;font:700 13px var(--f-chord);background:var(--surface);color:var(--chord)}
+.parsed span.barre{color:var(--warn)}
+.ghost-btn{height:36px;padding:0 12px;border-radius:10px;border:1.5px dashed var(--line);font-size:13px;font-weight:600;color:var(--mute)}
+
+/* аккорды */
+.cgrid button.cd{width:auto}
+.cgrid{overflow-y:auto;scrollbar-width:none}
+
+/* тост */
+.toast{position:absolute;left:16px;right:16px;bottom:104px;z-index:60;padding:13px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;display:flex;gap:10px;align-items:center;pointer-events:none;opacity:0}
+.toast i{width:22px;height:22px;border-radius:50%;background:var(--ok);color:#0d1a12;display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
+
+/* на настоящем телефоне — во весь экран */
+@media (max-width:520px){
+  body{display:block;padding:0;background:#14100d}
+  aside{display:none}
+  .proto.phone{width:100vw;height:100dvh;padding:0;border-radius:0;box-shadow:none}
+  .proto .scr{border-radius:0;padding-top:env(safe-area-inset-top)}
+  .proto .sb,.island{display:none}
+}
+@media (max-width:1180px) and (min-width:521px){body{grid-template-columns:1fr 410px}aside.r{display:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-songs" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-strum" viewBox="0 0 24 24"><path d="M8 3v18m0 0-4-4m4 4 4-4M16 21V3m0 0-4 4m4-4 4 4"/></symbol>
+  <symbol id="i-chords" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9.3 3v18M14.7 3v18M4 9h16M4 15h16"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+</svg>
+
+<aside class="l">
+  <h1>Strum<span>Lab</span></h1>
+  <p>Живой прототип. Всё в телефоне нажимается; справа список анимаций. На телефоне открывается во весь экран.</p>
+  <h2>Попробуй</h2>
+  <div class="sc">
+    <button data-demo="song">Открыть песню и сыграть<small>Мои песни → Көк асман → Играть</small></button>
+    <button data-demo="barre">Убрать баре капо<small>Транспонируй на +2 и нажми подсказку</small></button>
+    <button data-demo="strum">Послушать шестёрку<small>Звучат аккорды песни, доля подсвечена</small></button>
+    <button data-demo="add">Вставить песню с сайта<small>Аккорды над словами разбираются сами</small></button>
+    <button data-demo="search">Найти «кок»<small>ө ищется как о</small></button>
+    <button data-demo="theme">Светлая тема<small>Настройки → Тема</small></button>
+  </div>
+  <h2>Файлы</h2>
+  <a class="back" href="mockups.html">← Холст со всеми экранами</a>
+</aside>
+
+<div class="phone proto" id="phone">
+  <div class="scr">
+    <div class="island"></div>
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 44 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="1" width="3" height="11" rx="1"/><rect x="24" y="1" width="18" height="10" rx="3" fill="none" stroke="currentColor"/><rect x="26" y="3" width="12" height="6" rx="1.5"/></svg></div>
+
+    <div class="stage">
+
+      <!-- Мои песни -->
+      <section class="view tabbed on" data-view="home" data-tab="songs">
+        <div class="body">
+          <div class="appbar"><h1>Мои песни</h1><button class="ib fill tap" data-push="settings" aria-label="Настройки"><svg><use href="#i-gear"/></svg></button></div>
+          <button class="search tap" data-tabgo="search"><svg class="ic"><use href="#i-search"/></svg>Название или исполнитель</button>
+          <div class="seg js" id="stSeg"><i class="ind"></i><button class="on" data-st="learn">Учу<small></small></button><button data-st="know">Умею<small></small></button><button data-st="want">Хочу<small></small></button></div>
+          <div class="list" id="myList"></div>
+        </div>
+        <button class="fab tap" data-sheet="add" aria-label="Добавить песню"><svg class="ic"><use href="#i-plus"/></svg></button>
+      </section>
+
+      <!-- Поиск -->
+      <section class="view tabbed" data-view="search" data-tab="search">
+        <div class="body">
+          <div class="appbar"><h1>Поиск</h1></div>
+          <label class="search on"><svg class="ic"><use href="#i-search"/></svg><input id="q" value="кок" placeholder="Название или исполнитель" autocomplete="off" aria-label="Поиск песни"><button class="x tap" id="qx">Очистить</button></label>
+          <div class="chips" id="fChips"><button class="chip tap on" data-f="ky">Кыргызские</button><button class="chip ok tap on" data-f="nb">Без баре</button><button class="chip tap" data-f="mine">Мои аккорды</button><button class="chip tap" data-f="easy">Легко</button></div>
+          <div class="count" id="qCount"></div>
+          <div class="list" id="results"></div>
+        </div>
+      </section>
+
+      <!-- Бои -->
+      <section class="view tabbed" data-view="strums" data-tab="strum">
+        <div class="body">
+          <div class="appbar"><h1>Бои</h1></div>
+          <div class="seg js" id="kindSeg"><i class="ind"></i><button class="on" data-k="strum">Бои<small></small></button><button data-k="pick">Переборы<small></small></button></div>
+          <div class="list" id="strumList"></div>
+        </div>
+      </section>
+
+      <!-- Аккорды -->
+      <section class="view tabbed" data-view="chords" data-tab="chords">
+        <div class="body">
+          <div class="appbar"><h1>Аккорды</h1><span style="font-size:13px;color:var(--mute)" id="knownCount"></span></div>
+          <div class="chips" id="cChips"><button class="chip tap on" data-c="all">Все</button><button class="chip tap" data-c="known">Умею</button><button class="chip tap" data-c="new">Не умею</button><button class="chip tap" data-c="barre">Баре</button></div>
+          <div style="font-size:12px;color:var(--mute)">Нажми на аккорд, чтобы отметить «умею»</div>
+          <div class="cgrid" id="cGrid"></div>
+          <div class="sub"><figure class="cd" data-s="133211"><figcaption>F</figcaption></figure><span class="arrow">→</span><figure class="cd" data-s="xx3210"><figcaption>Fmaj7</figcaption></figure><p><b>Замена для баре.</b> Мягче звучит, подходит почти везде</p></div>
+        </div>
+      </section>
+
+      <!-- Песня -->
+      <section class="view" data-view="song">
+        <div class="body">
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><div class="t"><h1 id="sTitle"></h1><div id="sArtist"></div></div><button class="ib tap" aria-label="Ещё"><svg><use href="#i-more"/></svg></button></div>
+          <div class="meta"><div><small>Тон</small><b class="c" id="sKey"></b></div><div><small>Капо</small><b id="sCapo"></b></div><button class="tap" data-push="strum" data-strum="six"><small>Бой</small><b style="font-size:12px;font-family:var(--f-ui)">шестёрка</b></button><div><small>Темп</small><b id="sBpm"></b></div></div>
+          <div class="tools"><div class="step"><button class="tap" id="tDn" aria-label="На полтона ниже"><span>−</span></button><b id="tVal">0</b><button class="tap" id="tUp" aria-label="На полтона выше"><span>+</span></button></div><button class="hint tap" id="sHint"></button></div>
+          <div class="cds" id="sChords"></div>
+          <div class="song-strum"><div class="strum" id="sStrum" data-p="D-DU-UDU"></div><button class="mini tap" id="sStrumPlay" aria-label="Послушать бой"><svg><use href="#i-play"/></svg></button></div>
+          <div class="lyr scroll" id="sLyr"></div>
+        </div>
+        <button class="cta tap" data-modal="play"><svg><use href="#i-play"/></svg>Играть</button>
+      </section>
+
+      <!-- Режим игры -->
+      <section class="view play" data-view="play">
+        <div class="body">
+          <div class="appbar"><button class="ib fill tap" data-back aria-label="Закрыть"><svg><use href="#i-close"/></svg></button><div class="t"><h1 style="font-size:15px" id="pTitle"></h1><div id="pSub"></div></div><span class="pill" id="pWake"><i></i>Не гаснет</span></div>
+          <div class="lyr huge scroll" id="pLyr"></div>
+        </div>
+        <div class="playbar">
+          <div class="r"><span style="font-size:12px;color:var(--mute);width:70px">Прокрутка</span><input type="range" class="range" id="pSpeed" min="0" max="3" step="0.1" value="1.2" aria-label="Скорость прокрутки"><b style="font:700 14px var(--f-chord);width:40px;text-align:right" id="pSpeedV">1.2×</b></div>
+          <div class="r"><button class="pb tap" id="pFont" aria-label="Размер шрифта">Aa</button><button class="pb tap" id="pBeat"><svg class="ic"><use href="#i-strum"/></svg><span class="beatdots" id="pDots"></span></button><span class="pb" style="background:none">♩ <span id="pBpm"></span></span><button class="pb go tap" id="pGo" style="margin-left:auto" aria-label="Пауза"><svg><use href="#i-pause"/></svg></button></div>
+        </div>
+      </section>
+
+      <!-- Карточка боя -->
+      <section class="view" data-view="strum">
+        <div class="body scroll">
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><div class="t"><h1 id="bName"></h1><div id="bMeta"></div></div></div>
+          <div class="nowchord" id="bChord">Am<small>нажми ▶</small></div>
+          <div class="strum big" id="bRow"></div>
+          <p class="prose">↓ вниз · ↑ вверх · <b style="color:var(--warn)">×</b> глушение · Б бас · <b>·</b> пауза, рука не останавливается</p>
+          <div class="box"><div class="tempo"><span class="step"><button class="tap" id="bDn" aria-label="Медленнее"><span>−</span></button></span><div class="v"><span id="bBpm">70</span><small>BPM</small></div><span class="step"><button class="tap" id="bUp" aria-label="Быстрее"><span>+</span></button></span><button class="pb go tap" id="bGo" style="margin-left:auto;height:56px;min-width:72px" aria-label="Играть"><svg><use href="#i-play"/></svg></button></div></div>
+          <div class="box"><h5>Звучат аккорды<span>из песни «Көк асман»</span></h5><div class="chips" id="bChords"><button class="chip tap on" data-ch="Am Dm G C">Am → Dm → G → C</button><button class="chip tap" data-ch="Am">Только Am</button><button class="chip tap" data-ch="Em C G D">Em → C → G → D</button></div></div>
+          <div class="sound" id="bSound"><svg class="ic" style="flex:none;color:var(--accent)"><use href="#i-sound"/></svg><div><b>Нажми ▶, чтобы включить звук.</b> На iPhone в беззвучном режиме звука не будет.</div></div>
+          <p class="prose" id="bHow"></p>
+        </div>
+      </section>
+
+      <!-- Настройки -->
+      <section class="view" data-view="settings">
+        <div class="body scroll" style="gap:10px">
+          <div class="appbar"><button class="ib tap" data-back aria-label="Назад"><svg><use href="#i-back"/></svg></button><h1 style="font-size:20px">Настройки</h1></div>
+          <div class="group"><h6>Вид</h6>
+            <div class="it"><span>Тема</span><div class="seg js" id="themeSeg"><i class="ind"></i><button class="on" data-theme="dark">Тёмная</button><button data-theme="light">Светлая</button></div></div>
+            <div class="it"><div class="aa"><small>A</small><input type="range" class="range" id="fontRange" min="14" max="24" value="16" aria-label="Размер текста песни"><b>A</b></div><em style="width:32px;text-align:right" id="fontV">16</em></div>
+            <div class="it"><span class="lyr" style="flex:1"><span class="w"><b style="color:var(--chord)">Am</b>Так</span> будет выглядеть текст</span></div>
+          </div>
+          <div class="group"><h6>Аккорды</h6>
+            <div class="it"><span>Нота Си</span><div class="seg js" id="hSeg"><i class="ind"></i><button data-h="1">H</button><button class="on" data-h="0">B</button></div></div>
+            <div class="it"><span>Замены для баре<br><em style="font-size:12px">F → Fmaj7, Bm → Bm7, B → B7</em></span><button class="switch tap" id="subsSw" role="switch" aria-checked="true" aria-label="Замены для баре"></button></div>
+          </div>
+          <div class="group"><h6>Песни</h6>
+            <button class="it tap" data-toast="Файл strumlab-songs.json сохранён"><span>Экспорт всех песен</span><em>.json</em></button>
+            <button class="it tap" data-toast="Выбери файл ChordPro или JSON"><span>Импорт из файла</span><em>ChordPro, JSON</em></button>
+            <div class="it"><span>Офлайн-копия</span><em>сегодня 9:12</em></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Добавить песню (шторка) -->
+      <section class="view sheet" data-view="add">
+        <div class="panel">
+          <div class="grab"></div>
+          <div class="body">
+            <div class="appbar"><button class="txt-btn tap" data-back style="color:var(--mute)">Отмена</button><div class="t" style="text-align:center"><h1 style="font-size:16px">Новая песня</h1></div><button class="txt-btn tap" id="addSave">Сохранить</button></div>
+            <div class="fld"><label for="addText">Вставь текст с аккордами</label><textarea class="inp" id="addText" spellcheck="false" placeholder="Скопируй с сайта аккордов и вставь сюда. Аккорды над словами или [Am] в строке."></textarea></div>
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div class="ok-line" id="addStatus" style="color:var(--mute)">Жду текст</div><button class="ghost-btn tap" id="addSample">Вставить пример</button></div>
+            <div class="parsed" id="addChords"></div>
+            <div class="grid2">
+              <div class="fld"><label for="addTitle">Название</label><input class="inp" id="addTitle" placeholder="Например, Апам"></div>
+              <div class="fld"><label for="addArtist">Исполнитель</label><input class="inp" id="addArtist" placeholder="Кто поёт"></div>
+            </div>
+            <div class="grid3">
+              <div class="fld"><label>Тональность</label><div class="inp auto"><b style="font-family:var(--f-chord);color:var(--chord)" id="addKey">—</b><small>авто</small></div></div>
+              <div class="fld"><label for="addCapo">Капо</label><select class="inp" id="addCapo"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+              <div class="fld"><label for="addBpm">Темп</label><input class="inp" id="addBpm" inputmode="numeric" value="90"></div>
+            </div>
+            <div class="fld"><label>Найти на сайтах аккордов</label><div class="links"><span>amdm.ru ↗</span><span>mychords ↗</span><span>Google ↗</span></div></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <nav class="tabbar" id="tabbar"><button class="tab tap on" data-tab="songs" data-tabgo="home"><svg><use href="#i-songs"/></svg>Мои песни</button><button class="tab tap" data-tab="search" data-tabgo="search"><svg><use href="#i-search"/></svg>Поиск</button><button class="tab tap" data-tab="strum" data-tabgo="strums"><svg><use href="#i-strum"/></svg>Бои</button><button class="tab tap" data-tab="chords" data-tabgo="chords"><svg><use href="#i-chords"/></svg>Аккорды</button></nav>
+    <div class="toast" id="toast" role="status"><i>✓</i><span></span></div>
+  </div>
+</div>
+
+<aside class="r">
+  <h2>Анимации</h2>
+  <table>
+    <tr><td>Нажатие</td><td>scale .96 · 120ms · ease</td></tr>
+    <tr><td>Смена вкладки</td><td>fade + 10px вверх · 260ms; карточки по очереди, шаг 35ms</td></tr>
+    <tr><td>Вглубь (песня, бой)</td><td>slide из-за правого края · 360ms; прошлый экран −28% и темнеет</td></tr>
+    <tr><td>Шторка «Добавить»</td><td>снизу · 460ms · sheet; фон уменьшается до .93</td></tr>
+    <tr><td>Режим игры</td><td>zoom 1.04 → 1 + fade · 320ms</td></tr>
+    <tr><td>Сегмент, переключатель</td><td>ползунок · 340ms · spring</td></tr>
+    <tr><td>Смена аккорда</td><td>flip по X · 280ms · spring, с задержкой по порядку</td></tr>
+    <tr><td>Доля боя</td><td>подъём 3px + scale 1.06, синхронно со звуком</td></tr>
+    <tr><td>Строка в игре</td><td>прочитанные и будущие строки гаснут до .35</td></tr>
+    <tr><td>Тост</td><td>снизу · 380ms · spring, держится 1.8s</td></tr>
+    <tr><td>Ошибка поля</td><td>shake ±6px · 300ms</td></tr>
+  </table>
+  <h2>Кривые</h2>
+  <table>
+    <tr><td>ease</td><td>cubic-bezier(.2,.8,.2,1)</td></tr>
+    <tr><td>spring</td><td>cubic-bezier(.34,1.56,.64,1)</td></tr>
+    <tr><td>sheet</td><td>cubic-bezier(.32,.72,0,1)</td></tr>
+  </table>
+  <p style="margin-top:14px">При «уменьшить движение» в системе все переходы мгновенные.</p>
+</aside>
+
+<script src="app.js?v=3"></script>
+<script>
+const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const phone=$('#phone'), tabbar=$('#tabbar');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, D=ms=>reduce?0:ms;
+const EASE='cubic-bezier(.2,.8,.2,1)', SPRING='cubic-bezier(.34,1.56,.64,1)', SHEET='cubic-bezier(.32,.72,0,1)';
+
+// ===== Данные (примеры; тексты — заглушки) =====
+const TEXT=`# Куплет 1
+[Am]Вечер опустился [Dm]на горы,
+[G]Ветер над водою [C]поёт,
+[Am]Тихо зазвучали [F]аккорды,
+[E7]Песня до утра не [Am]уйдёт.
+# Припев
+[C]Ала-Тоо, [G]Ала-Тоо,
+[Am]Свет твоих [F]вершин,
+[C]Ала-Тоо, [G]Ала-Тоо,
+[E7]Я с тобой не [Am]один.
+# Куплет 2
+[Am]Звёзды загорелись [Dm]над нами,
+[G]Тлеет у реки [C]костёр,
+[Am]Струны говорят [F]за словами,
+[E7]Эхо отвечает из [Am]гор.
+# Припев
+[C]Ала-Тоо, [G]Ала-Тоо,
+[Am]Свет твоих [F]вершин,
+[C]Ала-Тоо, [G]Ала-Тоо,
+[E7]Я с тобой не [Am]один.`;
+const SAMPLE=`Куплет:
+Em          C
+Тоолорго карап турам
+G            D
+Шамал менен сүйлөшүп
+Припев:
+Em     C      G     D
+Ай-ай, ай-ай, жаным`;
+const MY=[
+  {id:'kok',t:'Көк асман',a:'Айбек Т.',k:'Am',st:'learn',strum:'шестёрка',capo:2,bpm:92,text:TEXT},
+  {id:'too',t:'Тоолор',a:'Нурлан К.',k:'C',st:'learn',strum:'восьмёрка',capo:0,bpm:110,text:TEXT.replace(/\[F\]/g,'[F]')},
+  {id:'star',t:'Звёздная ночь',a:'Группа «Пример»',k:'Em',st:'learn',strum:'перебор',capo:0,bpm:72,text:TEXT},
+  {id:'apam',t:'Апам',a:'Бакыт Ж.',k:'Dm',st:'know',strum:'вальс',capo:0,bpm:84,text:TEXT},
+  {id:'zhol',t:'Жол',a:'Эркин С.',k:'G',st:'know',strum:'четвёрка',capo:0,bpm:96,text:TEXT},
+  {id:'kel',t:'Кел, жаным',a:'Айбек Т.',k:'Em',st:'want',strum:'шестёрка',capo:0,bpm:88,text:TEXT},
+];
+const CATALOG=[
+  {id:'kok',t:'Көк асман',a:'Айбек Т.',k:'Am',ky:1,lvl:'легко',ch:['Am','Dm','G','C','F','E7']},
+  {id:'kokotoy',t:'Көкөтөй',a:'Народная',k:'Em',ky:1,lvl:'средне',ch:['Em','C','G','D']},
+  {id:'kokurok',t:'Жаз көкүрөк',a:'Эркин С.',k:'F#m',ky:1,lvl:'легко',ch:['F#m','D','A','E']},
+  {id:'kokzhal',t:'Көк жал',a:'Нурлан К.',k:'Bm',ky:1,lvl:'сложно',ch:['Bm','G','D','F#']},
+  {id:'kokuy',t:'Кокуй',a:'Бакыт Ж.',k:'Am',ky:1,lvl:'легко',ch:['Am','Em','G','C']},
+  {id:'kokpar',t:'Кокпар',a:'Группа «Пример»',k:'Dm',ky:0,lvl:'средне',ch:['Dm','Bb','C','A7']},
+];
+const STRUMS=[
+  {id:'six',n:'Шестёрка',k:'strum',p:'D-DU-UDU',m:'4/4 · по восьмым',used:6,how:'Вниз, пауза, вниз-вверх, пауза, вверх, вниз-вверх. На паузе рука проходит над струнами, не касаясь.'},
+  {id:'sixx',n:'Шестёрка с глушением',k:'strum',p:'D-XU-UXU',m:'4/4 · глушение на 2 и 4',used:2,how:'Как шестёрка, но удары на «два» и «четыре» глушатся ребром ладони.'},
+  {id:'four',n:'Четвёрка',k:'strum',p:'DUDU',m:'4/4 · самый простой',used:1,how:'Вниз, вверх, вниз, вверх ровно. Акцент на первый удар.'},
+  {id:'eight',n:'Восьмёрка',k:'strum',p:'DUDUDUDU',m:'4/4 · каждая восьмая',used:3,how:'Восемь ударов подряд, акцент на «раз». Для быстрых песен.'},
+  {id:'tsoi',n:'Цой',k:'strum',p:'DUXUDUX-',m:'4/4 · «Кино»',used:0,how:'Вниз, вверх, глушение, вверх, вниз, вверх, глушение и короткая пауза.'},
+  {id:'waltz',n:'Вальсовый',k:'strum',p:'B-D-D-',m:'3/4',used:1,how:'Бас, удар вниз, удар вниз: «раз-два-три».'},
+  {id:'p4',n:'Перебор четвёрка',k:'pick',p:'B321',m:'4/4',used:1,how:'Большой палец — бас, затем 3, 2, 1 струна указательным, средним, безымянным.'},
+  {id:'p6',n:'Перебор шестёрка',k:'pick',p:'B32123',m:'3/4',used:0,how:'Бас, 3, 2, 1, 2, 3 — туда и обратно. Для медленных песен на три.'},
+  {id:'p8',n:'Перебор восьмёрка',k:'pick',p:'B3231323',m:'4/4',used:2,how:'Бас, 3, 2, 3, 1, 3, 2, 3. Указательный всё время возвращается на 3-ю.'},
+];
+const ALLCH=['Am','C','D','Dm','Em','E','G','A','E7','A7','D7','G7','B7','Am7','Em7','Fmaj7','F','Bm','F#m','C#m'];
+const known=new Set(['Am','C','D','Dm','Em','G','E7','A','Fmaj7']);
+const S={h:false,subs:true,status:'learn',song:null,shift:0,capoAdd:0,strum:STRUMS[0],bpm:70,chordSeq:['Am','Dm','G','C']};
+
+// ===== Навигация с анимациями =====
+const views=Object.fromEntries($$('.view').map(v=>[v.dataset.view,v]));
+let stack=[{name:'home',anims:[]}];
+const curView=()=>stack.at(-1).name;
+function setTabbar(name){const t=views[name].dataset.tab;tabbar.classList.toggle('away',!t);if(t)$$('.tab',tabbar).forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
+function stagger(v){$$('.list > *, .cgrid > *',v).slice(0,10).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:D(380),delay:D(60+i*35),easing:EASE,fill:'backwards'}))}
+function tabGo(name){
+  if(curView()===name&&stack.length===1)return;
+  stack.forEach(e=>{e.anims.forEach(a=>a.cancel());views[e.name].classList.remove('on');leave(e.name)});
+  stack=[{name,anims:[]}];const v=views[name];v.classList.add('on');
+  v.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:D(260),easing:EASE});
+  setTabbar(name);enter(name);stagger(v);
+}
+function openView(name,kind){
+  const pv=views[curView()],tv=views[name];tv.classList.add('on');tv.style.zIndex=stack.length+1;
+  const o={duration:D(kind==='sheet'?460:kind==='modal'?320:360),easing:kind==='sheet'?SHEET:EASE,fill:'both'};
+  let anims;
+  if(kind==='push')anims=[tv.animate([{transform:'translateX(100%)'},{transform:'none'}],o),
+    pv.animate([{transform:'none',filter:'brightness(1)'},{transform:'translateX(-28%)',filter:'brightness(.55)'}],o)];
+  else if(kind==='sheet')anims=[tv.querySelector('.panel').animate([{transform:'translateY(100%)'},{transform:'none'}],o),
+    tv.animate([{backgroundColor:'rgb(0 0 0 / 0)'},{backgroundColor:'rgb(0 0 0 / .5)'}],o),
+    pv.animate([{transform:'none',borderRadius:'0px',filter:'brightness(1)'},{transform:'scale(.93) translateY(4px)',borderRadius:'24px',filter:'brightness(.7)'}],o)];
+  else anims=[tv.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'none'}],o),pv.animate([{opacity:1},{opacity:0}],o)];
+  stack.push({name,anims});setTabbar(name);enter(name);
+}
+function back(){
+  if(stack.length<2)return;
+  const e=stack.pop(),tv=views[e.name];leave(e.name);setTabbar(curView());enter(curView(),true);
+  const done=()=>{e.anims.forEach(a=>a.cancel());tv.classList.remove('on');tv.style.zIndex=''};
+  if(reduce){done();return}
+  e.anims.forEach(a=>a.reverse());e.anims[0].onfinish=done;
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-push],[data-sheet],[data-modal],[data-back],[data-tabgo],[data-toast]');if(!b||!phone.contains(b))return;
+  if(b.dataset.strum)S.strum=STRUMS.find(s=>s.id===b.dataset.strum);
+  if(b.dataset.push)openView(b.dataset.push,'push');
+  else if(b.dataset.sheet)openView(b.dataset.sheet,'sheet');
+  else if(b.dataset.modal)openView(b.dataset.modal,'modal');
+  else if(b.hasAttribute('data-back'))back();
+  else if(b.dataset.tabgo)tabGo(b.dataset.tabgo);
+  else if(b.dataset.toast)toast(b.dataset.toast);
+});
+function enter(name,returning){
+  if(name==='home')renderHome(!returning);
+  if(name==='search')renderSearch();
+  if(name==='strums')renderStrums();
+  if(name==='chords')renderChords();
+  if(name==='song'&&!returning)renderSong(true);
+  if(name==='song'&&returning)renderSong(false);
+  if(name==='play')startPlay();
+  if(name==='strum')renderStrum();
+  if(name==='add'&&!returning)setTimeout(()=>$('#addText').focus({preventScroll:true}),D(460));
+}
+function leave(name){
+  if(name==='play')stopPlay();
+  if(name==='strum'||name==='song'){Beat.stop();syncPlayButtons()}
+}
+
+// ===== Мелочи интерфейса =====
+let toastAnim;
+function toast(msg){const t=$('#toast');t.querySelector('span').textContent=msg;toastAnim?.cancel();
+  toastAnim=t.animate([{opacity:0,transform:'translateY(24px) scale(.96)'},{opacity:1,transform:'none',offset:.12},{opacity:1,transform:'none',offset:.88},{opacity:0,transform:'translateY(12px)'}],{duration:reduce?1800:2300,easing:SPRING})}
+function shake(el){el.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'none'}],{duration:D(300)});el.focus()}
+function seg(el,onPick){
+  const ind=el.querySelector('.ind'),place=(b,anim)=>{if(!anim)ind.style.transition='none';ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`;if(!anim){ind.offsetWidth;ind.style.transition=''}};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('on'))return;$$('button',el).forEach(x=>x.classList.toggle('on',x===b));place(b,true);onPick(b)});
+  el.place=()=>place(el.querySelector('.on'),false);
+  return el;
+}
+function rangeFill(r){r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%')}
+$$('.range').forEach(r=>{rangeFill(r);r.addEventListener('input',()=>rangeFill(r))});
+
+// ===== Мои песни =====
+const STL={learn:'Учу',know:'Умею',want:'Хочу'};
+const fn=c=>{let t=transpose(c,0);return S.subs?substitute(t):t};
+function songTags(s){const ch=chordsIn(s.text).map(fn),bar=ch.filter(isBarre),subbed=S.subs&&chordsIn(s.text).some(c=>SUBS[c]);
+  return (bar.length?`<span class="tag warn">баре: ${bar.map(c=>showName(c,S.h)).join(', ')}</span>`:subbed?'<span class="tag acc">без баре с заменой</span>':'<span class="tag ok">без баре</span>')
+  +`<span class="tag">${s.strum}</span>`+(s.capo?`<span class="tag">капо ${s.capo}</span>`:'')}
+function renderHome(anim){
+  const counts={learn:0,know:0,want:0};MY.forEach(s=>counts[s.st]++);
+  $$('#stSeg button').forEach(b=>b.querySelector('small').textContent=counts[b.dataset.st]);
+  const list=MY.filter(s=>s.st===S.status);
+  $('#myList').innerHTML=list.length?list.map(s=>`<button class="card tap" data-song="${s.id}"><div class="m"><h4>${esc(s.t)}</h4><div class="by">${esc(s.a)}</div><div class="tags">${songTags(s)}</div></div><div class="key">${showName(s.k,S.h)}</div></button>`).join('')
+    :`<div class="empty"><b>Пока пусто</b>Найди песню в поиске или нажми «+»</div>`;
+  requestAnimationFrame(()=>$('#stSeg').place());
+  if(anim)stagger(views.home);
+}
+seg($('#stSeg'),b=>{S.status=b.dataset.st;renderHome(true)});
+$('#myList').addEventListener('click',e=>{const c=e.target.closest('[data-song]');if(c)openSong(c.dataset.song)});
+function openSong(id){S.song=MY.find(s=>s.id===id);S.shift=0;S.capoAdd=0;openView('song','push')}
+
+// ===== Песня =====
+const songFn=c=>{let t=transpose(c,S.shift);return S.subs?substitute(t):t};
+function paintChords(root,animate){$$('b[data-c]',root).forEach((b,i)=>{const c=songFn(b.dataset.c),txt=showName(c,S.h);
+  if(b.textContent===txt)return;b.textContent=txt;b.classList.toggle('barre',isBarre(c));
+  if(animate)b.animate([{transform:'rotateX(90deg)',opacity:0},{transform:'none',opacity:1}],{duration:D(280),delay:D(Math.min(i,20)*12),easing:SPRING,fill:'backwards'})})}
+function capoFix(){const raw=chordsIn(S.song.text);for(let k=1;k<=7;k++){if(raw.map(c=>{const t=transpose(c,S.shift-k);return S.subs?substitute(t):t}).every(c=>!isBarre(c)))return k}return 0}
+function renderSong(first){
+  const s=S.song;if(!s)return;
+  $('#sTitle').textContent=s.t;$('#sArtist').textContent=s.a;$('#sBpm').textContent=s.bpm;
+  $('#sKey').textContent=showName(transpose(s.k,S.shift),S.h);$('#sCapo').textContent=s.capo+S.capoAdd;
+  $('#tVal').textContent=(S.shift>0?'+':'')+S.shift;
+  if(first){$('#sLyr').innerHTML=chordProHTML(s.text);$('#sLyr').scrollTop=0;$('#sStrum').innerHTML=strumHTML('D-DU-UDU',-1)}
+  paintChords($('#sLyr'),!first);
+  const ch=[...new Set(chordsIn(s.text).map(songFn))],bar=ch.filter(isBarre),k=bar.length?capoFix():0;
+  const subbed=S.subs&&chordsIn(s.text).map(c=>transpose(c,S.shift)).filter(c=>SUBS[c]);
+  $('#sHint').innerHTML=bar.length?(k?`<b class="w">Баре: ${bar.map(c=>showName(c,S.h)).join(', ')}.</b> <u>Капо на ${k}</u> уберёт баре`:`<b class="w">Баре: ${bar.join(', ')}.</b> Попробуй другой тон`)
+    :subbed.length?`<b>Без баре.</b> ${subbed.map(c=>c+' → '+SUBS[c]).join(', ')}. <u>Вернуть</u>`:'<b>Без баре.</b> Все аккорды открытые';
+  $('#sHint').dataset.k=k;
+  $('#sChords').innerHTML=ch.map(c=>{const sh=shapeOf(c);return sh?`<figure class="cd"><figcaption>${showName(c,S.h)}</figcaption>${chordSVG(sh)}</figure>`:`<figure class="cd nos"><figcaption>${showName(c,S.h)}</figcaption><small>баре</small></figure>`}).join('');
+  if(!first)$$('#sChords .cd').forEach((c,i)=>c.animate([{transform:'scale(.85)',opacity:.3},{transform:'none',opacity:1}],{duration:D(300),delay:D(i*30),easing:SPRING,fill:'backwards'}));
+}
+$('#tUp').onclick=()=>{S.shift=Math.min(S.shift+1,6);renderSong(false)};
+$('#tDn').onclick=()=>{S.shift=Math.max(S.shift-1,-6);renderSong(false)};
+$('#sHint').onclick=()=>{const k=+$('#sHint').dataset.k;
+  if(k){S.shift-=k;S.capoAdd+=k;renderSong(false);$('#sCapo').animate([{transform:'scale(1.6)',color:'var(--ok)'},{transform:'none'}],{duration:D(500),easing:SPRING});toast(`Капо на ${S.song.capo+S.capoAdd} лад — баре нет`)}
+  else if(/Вернуть/.test($('#sHint').textContent)){S.subs=false;syncSubs();renderSong(false)}
+  else if(!S.subs){S.subs=true;syncSubs();renderSong(false)}};
+$('#sStrumPlay').onclick=()=>{if(Beat.on){Beat.stop();syncPlayButtons();return}
+  Beat.start(()=>({pattern:'D-DU-UDU',bpm:S.song.bpm,chords:chordsIn(S.song.text).slice(0,4).map(songFn),onStep:i=>lightStep($('#sStrum'),i)}));syncPlayButtons()};
+function lightStep(row,i){$$(':scope>div',row).forEach((d,j)=>d.classList.toggle('on',j===i))}
+function syncPlayButtons(){const on=Beat.on;
+  $('#sStrumPlay').innerHTML=`<svg><use href="#i-${on?'pause':'play'}"/></svg>`;$('#bGo').innerHTML=`<svg><use href="#i-${on?'pause':'play'}"/></svg>`;
+  $('#pBeat').classList.toggle('on',on);if(!on){$$('.strum').forEach(r=>lightStep(r,-1));$$('#pDots i').forEach(d=>d.classList.remove('on'))}}
+
+// ===== Режим игры =====
+let raf=0,running=false,last=0,wake=null,sizeStep=0;
+function startPlay(){const s=S.song;$('#pTitle').textContent=s.t;$('#pSub').textContent=`${showName(transpose(s.k,S.shift),S.h)} · капо ${s.capo+S.capoAdd}`;$('#pBpm').textContent=s.bpm;
+  $('#pLyr').innerHTML=chordProHTML(s.text);paintChords($('#pLyr'));$('#pLyr').scrollTop=0;
+  $('#pDots').innerHTML='<i></i>'.repeat(8);running=true;syncGo();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+  if('wakeLock' in navigator)navigator.wakeLock.request('screen').then(w=>{wake=w;setWake(true)}).catch(()=>setWake(false));else setWake(false)}
+function setWake(ok){const p=$('#pWake');p.classList.toggle('warn',!ok);p.lastChild.textContent=ok?'Не гаснет':'Может погаснуть';p.title=ok?'Экран не гаснет во время игры':'Браузер не держит экран: увеличь время блокировки в настройках телефона'}
+function stopPlay(){running=false;cancelAnimationFrame(raf);wake?.release?.();wake=null}
+function tick(t){const el=$('#pLyr'),dt=Math.min(64,t-last);last=t;
+  if(running)el.scrollTop+=+$('#pSpeed').value*dt*.022;
+  const mid=el.scrollTop+el.clientHeight*.32;
+  $$('p,.lb',el).forEach(p=>{const d=Math.abs(p.offsetTop+p.offsetHeight/2-mid);p.style.opacity=Math.max(.35,1-d/(el.clientHeight*.55)).toFixed(2)});
+  raf=requestAnimationFrame(tick)}
+function syncGo(){$('#pGo').innerHTML=`<svg><use href="#i-${running?'pause':'play'}"/></svg>`}
+$('#pGo').onclick=()=>{running=!running;syncGo()};
+$('#pLyr').onclick=()=>{running=!running;syncGo()};
+$('#pSpeed').oninput=e=>$('#pSpeedV').textContent=(+e.target.value).toFixed(1)+'×';
+$('#pFont').onclick=()=>{sizeStep=(sizeStep+1)%3;phone.style.setProperty('--lyr',[16,19,22][sizeStep]+'px');$('#fontRange').value=[16,19,22][sizeStep];rangeFill($('#fontRange'));$('#fontV').textContent=[16,19,22][sizeStep]};
+$('#pBeat').onclick=()=>{if(Beat.on){Beat.stop();syncPlayButtons();return}
+  Beat.start(()=>({pattern:'D-DU-UDU',bpm:S.song.bpm,chords:chordsIn(S.song.text).slice(0,4).map(songFn),onStep:i=>$$('#pDots i').forEach((d,j)=>d.classList.toggle('on',j===i))}));syncPlayButtons()};
+
+// ===== Поиск =====
+const norm=s=>s.toLowerCase().replace(/ң/g,'н').replace(/ө/g,'о').replace(/ү/g,'у').replace(/ё/g,'е');
+function hl(t,q){if(!q)return esc(t);const i=norm(t).indexOf(norm(q));return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+function renderSearch(){
+  const q=$('#q').value.trim(),f=Object.fromEntries($$('#fChips .chip').map(c=>[c.dataset.f,c.classList.contains('on')]));
+  const res=CATALOG.filter(s=>(!q||norm(s.t+' '+s.a).includes(norm(q)))&&(!f.ky||s.ky)&&(!f.easy||s.lvl==='легко')
+    &&(!f.nb||s.ch.map(substitute).every(c=>!isBarre(c)))&&(!f.mine||s.ch.map(substitute).every(c=>known.has(c))));
+  $('#qCount').textContent=`${res.length} ${res.length===1?'песня':res.length<5&&res.length?'песни':'песен'}${q?' · ң ө ү ищутся и как н о у':''}`;
+  $('#results').innerHTML=res.map(s=>{const mine=MY.some(m=>m.id===s.id),bar=s.ch.filter(isBarre),sub=bar.length&&s.ch.map(substitute).every(c=>!isBarre(c));
+    return `<div class="card"><div class="m"><h4>${hl(s.t,q)}</h4><div class="by">${hl(s.a,q)}${mine?' · в моих':''}</div><div class="tags">${!bar.length?'<span class="tag ok">без баре</span>':sub?'<span class="tag acc">с заменой</span>':`<span class="tag warn">баре: ${bar.join(', ')}</span>`}<span class="tag">${s.lvl}</span></div></div>${mine?`<div class="key">${showName(s.k,S.h)}</div>`:`<button class="add tap" data-addsong="${s.id}" aria-label="Добавить в мои"><svg class="ic"><use href="#i-plus"/></svg></button>`}</div>`}).join('')
+    ||`<div class="empty"><b>Ничего не нашлось</b>Сними фильтры или найди на сайтах аккордов</div>`;
+}
+$('#q').oninput=renderSearch;
+$('#qx').onclick=e=>{e.preventDefault();$('#q').value='';renderSearch();$('#q').focus()};
+$('#fChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;c.classList.toggle('on');renderSearch();stagger(views.search)};
+$('#results').onclick=e=>{const b=e.target.closest('[data-addsong]');if(!b)return;const s=CATALOG.find(x=>x.id===b.dataset.addsong);
+  MY.push({id:s.id,t:s.t,a:s.a,k:s.k,st:'want',strum:'шестёрка',capo:0,bpm:90,text:s.ch.map(c=>'['+c+']').join(' ')});
+  b.classList.add('done');b.innerHTML='<svg class="ic"><use href="#i-check"/></svg>';b.animate([{transform:'scale(.6) rotate(-90deg)'},{transform:'none'}],{duration:D(420),easing:SPRING});
+  toast(`«${s.t}» в «Хочу выучить»`)};
+
+// ===== Бои =====
+let kind='strum';
+seg($('#kindSeg'),b=>{kind=b.dataset.k;renderStrums();stagger(views.strums)});
+function renderStrums(){$$('#kindSeg button').forEach(b=>b.querySelector('small').textContent=STRUMS.filter(s=>s.k===b.dataset.k).length);
+  $('#strumList').innerHTML=STRUMS.filter(s=>s.k===kind).map(s=>`<button class="pc tap" data-push="strum" data-strum="${s.id}"><div class="h"><h4>${s.n}</h4><small>${s.used?'в '+s.used+' моих':s.m}</small></div><div class="strum">${strumHTML(s.p,-1)}</div></button>`).join('');
+  requestAnimationFrame(()=>$('#kindSeg').place())}
+function renderStrum(){const s=S.strum;$('#bName').textContent=s.n;$('#bMeta').textContent=s.m;$('#bHow').innerHTML='<b>Как играть.</b> '+s.how;
+  $('#bRow').innerHTML=strumHTML(s.p,-1);$('#bBpm').textContent=S.bpm;$('#bChord').innerHTML=S.chordSeq[0]+'<small>нажми ▶</small>'}
+let lastCh='';
+$('#bGo').onclick=()=>{if(Beat.on){Beat.stop();syncPlayButtons();return}
+  $('#bSound').classList.add('gone');lastCh='';
+  Beat.start(()=>({pattern:S.strum.p,bpm:S.bpm,chords:S.chordSeq,onStep:(i,ch)=>{lightStep($('#bRow'),i);
+    if(ch!==lastCh){lastCh=ch;$('#bChord').innerHTML=showName(ch,S.h)+'<small>&nbsp;</small>';$('#bChord').animate([{transform:'translateY(10px) scale(.9)',opacity:.2},{transform:'none',opacity:1}],{duration:D(260),easing:SPRING})}}}));syncPlayButtons()};
+const bpmSet=d=>{S.bpm=Math.max(40,Math.min(160,S.bpm+d));$('#bBpm').textContent=S.bpm;$('#bBpm').animate([{transform:'scale(1.2)'},{transform:'none'}],{duration:D(200),easing:SPRING})};
+$('#bUp').onclick=()=>bpmSet(5);$('#bDn').onclick=()=>bpmSet(-5);
+$('#bChords').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$$('#bChords .chip').forEach(x=>x.classList.toggle('on',x===c));S.chordSeq=c.dataset.ch.split(' ');lastCh=''};
+
+// ===== Аккорды =====
+let cf='all';
+function renderChords(){$('#knownCount').textContent='умею '+known.size;
+  const list=ALLCH.filter(c=>cf==='all'||(cf==='known'?known.has(c):cf==='new'?!known.has(c):isBarre(c)));
+  $('#cGrid').innerHTML=list.map(c=>`<button class="cd tap ${known.has(c)?'known':''} ${isBarre(c)?'barre':''}" data-ch="${c}" aria-pressed="${known.has(c)}"><figcaption>${showName(c,S.h)}</figcaption>${chordSVG(shapeOf(c))}</button>`).join('')}
+$('#cGrid').onclick=e=>{const b=e.target.closest('[data-ch]');if(!b)return;const c=b.dataset.ch;known.has(c)?known.delete(c):known.add(c);
+  b.classList.toggle('known',known.has(c));b.setAttribute('aria-pressed',known.has(c));$('#knownCount').textContent='умею '+known.size;
+  if(known.has(c))b.animate([{transform:'scale(.9)'},{transform:'scale(1.06)'},{transform:'none'}],{duration:D(360),easing:SPRING})};
+$('#cChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$$('#cChips .chip').forEach(x=>x.classList.toggle('on',x===c));cf=c.dataset.c;renderChords();stagger(views.chords)};
+
+// ===== Добавить песню =====
+let seen=new Set();
+function parsePaste(){const raw=$('#addText').value,cp=toChordPro(raw),ch=chordsIn(cp),bar=ch.map(substitute).filter(isBarre);
+  $('#addStatus').innerHTML=ch.length?`✓ Понял ${ch.length} ${ch.length<5?'аккорда':'аккордов'}${bar.length?` · баре: ${bar.join(', ')}`:' · без баре'}`:'Жду текст';
+  $('#addStatus').style.color=ch.length?'var(--ok)':'var(--mute)';
+  $('#addChords').innerHTML=ch.map(c=>`<span class="${isBarre(substitute(c))?'barre':''}">${showName(c,S.h)}</span>`).join('');
+  $$('#addChords span').forEach((el,i)=>{if(!seen.has(ch[i]))el.animate([{transform:'scale(.3)',opacity:0},{transform:'none',opacity:1}],{duration:D(340),delay:D(i*40),easing:SPRING,fill:'backwards'})});
+  seen=new Set(ch);
+  const k=$('#addKey');if(k.textContent!==(ch[0]||'—')){k.textContent=ch[0]||'—';k.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:D(240),easing:EASE})}
+  return cp}
+$('#addText').oninput=parsePaste;
+$('#addSample').onclick=()=>{$('#addText').value=SAMPLE;$('#addTitle').value||($('#addTitle').value='Тоолорго');parsePaste()};
+$('#addSave').onclick=()=>{const title=$('#addTitle').value.trim(),cp=parsePaste();
+  if(!chordsIn(cp).length)return shake($('#addText'));if(!title)return shake($('#addTitle'));
+  MY.unshift({id:'u'+Date.now(),t:title,a:$('#addArtist').value.trim()||'Исполнитель не указан',k:chordsIn(cp)[0],st:'want',strum:'шестёрка',capo:+$('#addCapo').value,bpm:+$('#addBpm').value||90,text:cp});
+  $('#addText').value='';$('#addTitle').value='';$('#addArtist').value='';parsePaste();
+  back();S.status='want';$$('#stSeg button').forEach(b=>b.classList.toggle('on',b.dataset.st==='want'));renderHome(true);toast(`«${title}» в «Хочу выучить»`)};
+
+// ===== Настройки =====
+function setTheme(t){const go=()=>{phone.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#faf6f0':'#14100d'};
+  if(document.startViewTransition&&!reduce)document.startViewTransition(go);else go()}
+seg($('#themeSeg'),b=>setTheme(b.dataset.theme));
+seg($('#hSeg'),b=>{S.h=b.dataset.h==='1'});
+$('#fontRange').oninput=e=>{phone.style.setProperty('--lyr',e.target.value+'px');$('#fontV').textContent=e.target.value};
+function syncSubs(){$('#subsSw').setAttribute('aria-checked',S.subs)}
+$('#subsSw').onclick=()=>{S.subs=!S.subs;syncSubs()};
+views.settings.addEventListener('animationstart',()=>{});
+const _enter=enter;enter=function(n,r){_enter(n,r);if(n==='settings')requestAnimationFrame(()=>{$('#themeSeg').place();$('#hSeg').place()})};
+
+// ===== Сценарии слева =====
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+async function home(){if(stack.length>1||curView()!=='home'){tabGo('home');await wait(320)}}
+const DEMOS={
+  async song(){await home();openSong('kok');await wait(900);openView('play','modal')},
+  async barre(){await home();openSong('kok');await wait(500);for(let i=0;i<2;i++){$('#tUp').click();await wait(450)}$('#sHint').animate([{boxShadow:'0 0 0 0 var(--accent)'},{boxShadow:'0 0 0 6px transparent'}],{duration:900,iterations:2})},
+  async strum(){tabGo('strums');await wait(400);S.strum=STRUMS[0];openView('strum','push');await wait(500);$('#bGo').click()},
+  async add(){await home();openView('add','sheet');await wait(600);$('#addSample').click()},
+  async search(){tabGo('search');await wait(300);$('#q').value='';renderSearch();for(const ch of 'кок'){await wait(220);$('#q').value+=ch;renderSearch()}},
+  async theme(){await home();openView('settings','push');await wait(500);$('#themeSeg button[data-theme='+(phone.dataset.theme==='light'?'dark':'light')+']').click()}};
+$$('[data-demo]').forEach(b=>b.onclick=()=>{Beat.stop();syncPlayButtons();DEMOS[b.dataset.demo]()});
+
+// ===== Старт =====
+renderHome(true);renderSearch();renderStrums();renderChords();hydrate(views.chords);
+</script>
+</body>
+</html>

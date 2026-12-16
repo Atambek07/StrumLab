@@ -58,7 +58,8 @@ function chordProHTML(text){
     if(line.startsWith('#'))return `<div class="lb">${esc(line.slice(1).trim())}</div>`;
     if(!line.trim())return '';
     const parts=line.split(/\[([^\]]+)\]/);let h=esc(parts[0]);
-    for(let i=1;i<parts.length;i+=2){const rest=parts[i+1]||'',w=/^\S*\s?/.exec(rest)[0]||' ';
+    // Пробел после слова остаётся вне inline-block, иначе он схлопывается и слова слипаются.
+    for(let i=1;i<parts.length;i+=2){const rest=parts[i+1]||'',w=/^\S*/.exec(rest)[0]||' ';
       h+=`<span class="w"><b data-c="${esc(parts[i])}"></b>${esc(w)}</span>${esc(rest.slice(w.length))}`}
     return `<p>${h}</p>`}).join('');
 }

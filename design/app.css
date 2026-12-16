@@ -188,8 +188,8 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .aa b{font-size:22px}
 
 /* ===== Интерактив и движение ===== */
-.phone button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
-.phone input,.phone textarea,.phone select{font:inherit;color:inherit}
+:where(.phone) button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+:where(.phone) :is(input,textarea,select){font:inherit;color:inherit}
 .phone :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tap{transition:transform .12s var(--ease),background-color .2s,color .2s,border-color .2s,opacity .2s}
 .tap:active{transform:scale(.96)}
