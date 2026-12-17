@@ -1,26 +1,59 @@
+import { reactive } from 'vue'
 import { shapeOf } from './chords'
 
 // Web Audio стартует только после нажатия пользователя (iPhone): вызывать из обработчиков клика.
-let ac = null
+let ac = null, out = null
 const OPENF = [82.41, 110, 146.83, 196, 246.94, 329.63]
 export function ctx() {
-  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C() }
+  if (!ac) {
+    const C = window.AudioContext || window.webkitAudioContext
+    if (!C) { window.dispatchEvent(new Event('strumlab:nosound')); return null }
+    // Safari 17+: звук идёт даже при беззвучном режиме iPhone, как у плеера.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'
+    ac = new C()
+    out = ac.createDynamicsCompressor() // шесть струн разом не перегружают динамик
+    out.connect(ac.destination)
+    window.dispatchEvent(new Event('strumlab:sound'))
+  }
   if (ac.state === 'suspended') ac.resume()
   return ac
 }
+
+// Щипковая струна по Карплусу — Стронгу: шум в линии задержки длиной в период, усреднение гасит верха как у живой струны.
+export function ksSamples(sr, f, seconds, bright = 0.6) {
+  const n = Math.max(1, Math.floor(sr * seconds)), N = Math.max(2, Math.round(sr / f)), line = new Float32Array(N), res = new Float32Array(n)
+  let lp = 0
+  for (let i = 0; i < N; i++) { lp += bright * (Math.random() * 2 - 1 - lp); line[i] = lp }
+  const rho = Math.pow(0.001, 1 / (seconds * f)) // к концу звук тише на 60 дБ
+  for (let i = 0, k = 0; i < n; i++, k = (k + 1) % N) {
+    res[i] = line[k]
+    line[k] = rho * 0.5 * (line[k] + line[(k + 1) % N])
+  }
+  return res
+}
+const bufs = new Map()
+function string(f, d) {
+  const key = f.toFixed(1) + '|' + d
+  if (!bufs.has(key)) {
+    const b = ac.createBuffer(1, Math.floor(ac.sampleRate * d), ac.sampleRate)
+    b.copyToChannel(ksSamples(ac.sampleRate, f, d), 0)
+    bufs.set(key, b)
+  }
+  return bufs.get(key)
+}
 function pluck(f, t, v, d) {
-  const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter()
-  o.type = 'sawtooth'; o.frequency.value = f
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 7, t); lp.frequency.exponentialRampToValueAtTime(f * 1.4, t + d)
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d)
-  o.connect(lp).connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.05)
+  d = Math.min(Math.max(d, 0.05), 2)
+  const s = ac.createBufferSource(), g = ac.createGain()
+  s.buffer = string(f, +d.toFixed(2))
+  g.gain.setValueAtTime(v * 4, t); g.gain.setTargetAtTime(0, t + d * 0.85, 0.03)
+  s.connect(g).connect(out); s.start(t); s.stop(t + d + 0.1)
 }
 function noise(t, v = 0.3) {
   const n = (ac.sampleRate * 0.05) | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0)
   for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n)
   const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter()
   f.type = 'highpass'; f.frequency.value = 1500; g.gain.value = v; s.buffer = b
-  s.connect(f).connect(g).connect(ac.destination); s.start(t)
+  s.connect(f).connect(g).connect(out); s.start(t)
 }
 const freqs = (chord) => [...(/^[x0-9]{6}$/.test(chord) ? chord : shapeOf(chord) || 'x02210')].map((c, i) => (c === 'x' ? 0 : OPENF[i] * 2 ** (+c / 12)))
 
@@ -47,27 +80,30 @@ export function strum(chord, o = {}) {
   })
 }
 export function click(at, acc) {
-  if (!ctx()) return
-  const t = ac.currentTime + 0.03 + at, o = ac.createOscillator(), g = ac.createGain()
+  if (ctx()) clickAt(ac.currentTime + 0.03 + at, acc)
+}
+function clickAt(t, acc) {
+  const o = ac.createOscillator(), g = ac.createGain()
   o.frequency.value = acc ? 1600 : 1100
   g.gain.setValueAtTime(acc ? 0.25 : 0.13, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.05)
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.06)
+  o.connect(g).connect(out); o.start(t); o.stop(t + 0.06)
 }
 
 // Бой по восьмым: звук планируется вперёд (точно), подсветка доли догоняет через setTimeout.
 export function createBeat() {
   let timer = 0
-  const state = { on: false }
+  const state = reactive({ on: false }) // реактивно: кнопки «играть/пауза» обновляются сами
   function start(get) {
     stop()
     if (!ctx()) return false
     let i = 0, next = ac.currentTime + 0.08
     state.on = true
     timer = setInterval(() => {
-      const { pattern, bpm, chords, onStep } = get(), slot = 30 / bpm, bar = pattern.length === 4 ? 8 : pattern.length
+      const { pattern, bpm, chords, onStep, metronome } = get(), slot = 30 / bpm, bar = pattern.length === 4 ? 8 : pattern.length
       while (next < ac.currentTime + 0.12) {
         const idx = i % pattern.length, ch = chords[Math.floor(i / bar) % chords.length], at = next
         if (pattern[idx] !== '-') hit(pattern[idx], ch, at)
+        if (metronome && i % 2 === 0) clickAt(at, i % bar === 0) // щелчок на каждую долю, сильная доля громче
         setTimeout(() => state.on && onStep(idx, ch), Math.max(0, (at - ac.currentTime) * 1000))
         next += slot; i++
       }

@@ -97,3 +97,10 @@ export function chordSVG(shape) {
 
 export const STRUM_SYM = { D: '↓', U: '↑', X: '×', B: 'Б', '-': '·', 1: '1', 2: '2', 3: '3' }
 export const strumCounts = (p) => (p.length === 6 ? ['1', 'и', '2', 'и', '3', 'и'] : ['1', 'и', '2', 'и', '3', 'и', '4', 'и'])
+
+// Шкала для подсветки по темпу: каждый аккорд в тексте — один такт, по порядку. [{ line, seg }] — индексы в parseChordPro.
+export function timeline(lines) {
+  const out = []
+  lines.forEach((l, line) => l.type === 'line' && l.segs.forEach((s, seg) => s.chord && out.push({ line, seg })))
+  return out
+}

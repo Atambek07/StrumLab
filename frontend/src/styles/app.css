@@ -413,3 +413,16 @@ a{color:inherit;text-decoration:none}
 .stars button.on{color:var(--accent)}
 .mine-actions{display:flex;gap:8px;flex-wrap:wrap}
 .mine-actions .ghost-btn{display:inline-flex;align-items:center}
+.tempo-mini{display:inline-flex;align-items:center;gap:2px}.tempo-mini>button:not(.pb){width:32px;height:48px;font-size:20px;color:var(--mute)}
+.tabbar-enter-active,.tabbar-leave-active{transition:transform .34s var(--ease)}.tabbar-enter-from,.tabbar-leave-to{transform:translateY(110%)}
+.tempo-mini .pb{white-space:nowrap}
+.lyr p.cur{opacity:1!important}.w b.now{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:0 4px;margin-left:-4px;transition:background-color .15s}
+/* телефон боком: текст песни в две колонки, чаще всего влезает целиком */
+@media (orientation: landscape) and (max-height: 560px) {
+  #app{max-width:none}
+  .play .lyr.huge{column-count:2;column-gap:40px;font-size:calc(var(--lyr) * 1.2)}
+  .play .lyr.huge p,.play .lyr.huge .lb{break-inside:avoid;opacity:1!important}
+  .play .lyr::before,.play .lyr::after{display:none}
+  .playbar{flex-direction:row;align-items:center}
+  .playbar .r:first-child{flex:1}
+}

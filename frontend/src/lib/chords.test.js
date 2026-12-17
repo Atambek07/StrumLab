@@ -29,3 +29,11 @@ describe('chords', () => {
     expect(capoFix(['F', 'C'], 0, false)).toBe(3)
   })
 })
+
+import { timeline } from './chords'
+describe('timeline', () => {
+  it('один шаг на каждый аккорд, подписи и пустые строки пропускает', () => {
+    const t = timeline(parseChordPro('# Куплет\n[Am]раз [G]два\n\nбез аккордов\n[C]три'))
+    expect(t).toEqual([{ line: 1, seg: 1 }, { line: 1, seg: 2 }, { line: 4, seg: 1 }])
+  })
+})
