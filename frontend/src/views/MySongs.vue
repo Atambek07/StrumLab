@@ -6,12 +6,17 @@ import SongCard from '../components/SongCard.vue'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
 import { useProgress } from '../stores/progress'
-import { showName, transpose } from '../lib/chords'
+import { showName, substitute, transpose } from '../lib/chords'
 
 const auth = useAuth(), lib = useLibrary(), p = useProgress()
 const status = ref(sessionStorage.getItem('st') || 'learn')
 const opts = computed(() => [['learn', 'Учу'], ['know', 'Умею'], ['want', 'Хочу']].map(([value, label]) => ({ value, label, count: lib.counts[value] })))
-const list = computed(() => lib.byStatus(status.value))
+const sort = computed(() => p.settings.sort || 'recent')
+const canPlayOnly = ref(false)
+const canPlay = (m) => m.song.chords.every((c) => p.known.includes(p.settings.subs ? substitute(c) : c))
+const SORTS = { recent: (a, b) => (b.last_opened || b.updated_at).localeCompare(a.last_opened || a.updated_at), title: (a, b) => a.song.title.localeCompare(b.song.title, 'ru'),
+  difficulty: (a, b) => (a.difficulty || a.song.difficulty) - (b.difficulty || b.song.difficulty) }
+const list = computed(() => lib.byStatus(status.value).filter((m) => !canPlayOnly.value || canPlay(m)).sort(SORTS[sort.value]))
 function pick(v) { status.value = v; sessionStorage.setItem('st', v) }
 const EMPTY = { learn: 'Ничего не учишь. Отметь песню «Учу» на её странице.', know: 'Здесь будут песни, которые играешь уверенно.', want: 'Найди песню в поиске или нажми «+».' }
 </script>
@@ -23,13 +28,17 @@ const EMPTY = { learn: 'Ничего не учишь. Отметь песню «
       <router-link to="/search" class="search tap"><Icon name="search" />Название или исполнитель</router-link>
       <template v-if="auth.user">
         <SegControl :options="opts" :model-value="status" label="Статус" @update:model-value="pick" />
+        <div class="chips" aria-label="Сортировка и фильтр">
+          <button v-for="[k, t] in [['recent', 'Недавние'], ['title', 'А–Я'], ['difficulty', 'Сложность']]" :key="k" class="chip tap" :class="{ on: sort === k }" :aria-pressed="sort === k" @click="p.setSetting('sort', k)">{{ t }}</button>
+          <button class="chip ok tap" :class="{ on: canPlayOnly }" :aria-pressed="canPlayOnly" @click="canPlayOnly = !canPlayOnly">Могу сыграть</button>
+        </div>
         <div v-if="lib.error" class="err-box">{{ lib.error }} <button class="txt-btn" @click="lib.load()">Повторить</button></div>
         <div class="list">
           <router-link v-for="(m, i) in list" :key="m.id" :to="`/song/${m.song.id}`" class="card tap" :style="{ animationDelay: i * 35 + 'ms' }">
-            <SongCard :song="m.song" />
+            <SongCard :song="m.song" :rating="m.difficulty" />
             <div class="key">{{ showName(transpose(m.song.key || '?', m.transpose), p.settings.h) }}</div>
           </router-link>
-          <div v-if="lib.loaded && !list.length" class="empty"><b>Пока пусто</b>{{ EMPTY[status] }}</div>
+          <div v-if="lib.loaded && !list.length" class="empty"><b>Пока пусто</b>{{ canPlayOnly ? 'Нет песен только из аккордов, которые ты умеешь. Отметь аккорды в «Учёба → Аккорды».' : EMPTY[status] }}</div>
           <div v-if="lib.loading && !lib.loaded" class="empty">Загружаю песни…</div>
         </div>
       </template>

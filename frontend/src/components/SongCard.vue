@@ -3,11 +3,10 @@ import { computed } from 'vue'
 import { useProgress } from '../stores/progress'
 import { showName, substitute, isBarre } from '../lib/chords'
 
-const props = defineProps({ song: { type: Object, required: true }, highlight: String })
+const props = defineProps({ song: { type: Object, required: true }, highlight: String, rating: Number })
 const p = useProgress()
 const barre = computed(() => props.song.chords.filter((c) => isBarre(c)))
 const subsOk = computed(() => props.song.chords.every((c) => !isBarre(substitute(c))))
-const LEVEL = { easy: 'легко', medium: 'средне', hard: 'сложно' }
 function hl(t) {
   const q = props.highlight
   if (!q) return null
@@ -24,7 +23,7 @@ function hl(t) {
       <span v-if="!barre.length" class="tag ok">без баре</span>
       <span v-else-if="p.settings.subs && subsOk" class="tag acc">без баре с заменой</span>
       <span v-else class="tag warn">баре: {{ barre.map((c) => showName(c, p.settings.h)).join(', ') }}</span>
-      <span v-if="song.level" class="tag">{{ LEVEL[song.level] }}</span>
+      <span class="tag" :title="rating ? 'своя оценка' : 'по аккордам'">сложность {{ rating || song.difficulty }}</span>
       <span v-if="song.capo" class="tag">капо {{ song.capo }}</span>
     </div>
   </div>
