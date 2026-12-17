@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import IconSprite from './components/IconSprite.vue'
 import Icon from './components/Icon.vue'
 import { transition } from './router'
-import { toastState } from './lib/toast'
+import { toast, toastState } from './lib/toast'
 import { useProgress } from './stores/progress'
 
 const route = useRoute()
@@ -17,6 +17,12 @@ watchEffect(() => {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', p.settings.theme === 'light' ? '#faf6f0' : '#14100d')
 })
 
+// Подсказки про звук: один раз за всё время.
+const once = (key, text) => { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); toast(text) }
+window.addEventListener('strumlab:sound', () => {
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.audioSession) once('hint.silent', 'Нет звука? Выключи беззвучный режим: переключатель сбоку iPhone')
+})
+window.addEventListener('strumlab:nosound', () => toast('Этот браузер не умеет играть звук. Открой в Chrome или Safari'))
 const toastOn = ref(false)
 let t = 0
 watch(() => toastState.id, () => { toastOn.value = false; requestAnimationFrame(() => { toastOn.value = true }); clearTimeout(t); t = setTimeout(() => (toastOn.value = false), 2200) })

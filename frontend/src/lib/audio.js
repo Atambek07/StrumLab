@@ -7,7 +7,7 @@ const OPENF = [82.41, 110, 146.83, 196, 246.94, 329.63]
 export function ctx() {
   if (!ac) {
     const C = window.AudioContext || window.webkitAudioContext
-    if (!C) return null
+    if (!C) { window.dispatchEvent(new Event('strumlab:nosound')); return null }
     // Safari 17+: звук идёт даже при беззвучном режиме iPhone, как у плеера.
     if (navigator.audioSession) navigator.audioSession.type = 'playback'
     ac = new C()
