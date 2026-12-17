@@ -126,17 +126,31 @@
 
 ## Скриншоты
 
+Снято на офлайн-сборке (как в APK), тёмная тема, экран 390×844.
+
+### Песни
+
 | Мои песни | Поиск | Песня | Режим игры |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/my-songs.png" width="200"> | <img src="docs/screenshots/search.png" width="200"> | <img src="docs/screenshots/song.png" width="200"> | <img src="docs/screenshots/play.png" width="200"> |
+| <img src="docs/screenshots/my-songs.png" width="200" alt="Мои песни"> | <img src="docs/screenshots/search.png" width="200" alt="Поиск"> | <img src="docs/screenshots/song.png" width="200" alt="Песня"> | <img src="docs/screenshots/play.png" width="200" alt="Режим игры"> |
 
-| Бои и переборы | Аккорды | Учёба | Мой путь |
+### Бои, аккорды и своя песня
+
+| Бои и переборы | Разбор боя | Аккорды | Песня по ссылке |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/strums.png" width="200"> | <img src="docs/screenshots/chords.png" width="200"> | <img src="docs/screenshots/study.png" width="200"> | <img src="docs/screenshots/path.png" width="200"> |
+| <img src="docs/screenshots/strums.png" width="200" alt="Бои и переборы"> | <img src="docs/screenshots/strum.png" width="200" alt="Разбор боя"> | <img src="docs/screenshots/chords.png" width="200" alt="Аккорды"> | <img src="docs/screenshots/add-song.png" width="200" alt="Песня по ссылке"> |
 
-| Песня по ссылке |
-|:-:|
-| <img src="docs/screenshots/add-song.png" width="200"> |
+### Учёба и прогресс
+
+| Учёба | Урок | Тренажёр | Мой путь |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/study.png" width="200" alt="Учёба"> | <img src="docs/screenshots/lesson.png" width="200" alt="Урок"> | <img src="docs/screenshots/trainer.png" width="200" alt="Тренажёр"> | <img src="docs/screenshots/path.png" width="200" alt="Мой путь"> |
+
+### Ещё
+
+| Сет-листы | Настройки |
+|:-:|:-:|
+| <img src="docs/screenshots/setlists.png" width="200" alt="Сет-листы"> | <img src="docs/screenshots/settings.png" width="200" alt="Настройки"> |
 
 ## Установка на Android
 
