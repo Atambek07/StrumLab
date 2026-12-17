@@ -1,0 +1,233 @@
+{
+ "strums": [
+  {
+   "slug": "six",
+   "name": "Шестёрка",
+   "kind": "strum",
+   "meter": "4/4",
+   "steps": "D-DU-UDU",
+   "default_bpm": 70,
+   "level": "Самый популярный бой",
+   "how": "Вниз, пауза, вниз-вверх, пауза, вверх, вниз-вверх. На паузе рука проходит над струнами."
+  },
+  {
+   "slug": "six-mute",
+   "name": "Шестёрка с глушением",
+   "kind": "strum",
+   "meter": "4/4",
+   "steps": "D-XU-UXU",
+   "default_bpm": 70,
+   "level": "Глушение на 2 и 4",
+   "how": "Как шестёрка, но удары на «два» и «четыре» глушатся ребром ладони."
+  },
+  {
+   "slug": "four",
+   "name": "Четвёрка",
+   "kind": "strum",
+   "meter": "4/4",
+   "steps": "DUDU",
+   "default_bpm": 70,
+   "level": "Самый простой",
+   "how": "Вниз, вверх, вниз, вверх ровно. Акцент на первый удар."
+  },
+  {
+   "slug": "eight",
+   "name": "Восьмёрка",
+   "kind": "strum",
+   "meter": "4/4",
+   "steps": "DUDUDUDU",
+   "default_bpm": 90,
+   "level": "Каждая восьмая",
+   "how": "Восемь ударов подряд, акцент на «раз». Для быстрых песен."
+  },
+  {
+   "slug": "tsoi",
+   "name": "Цой",
+   "kind": "strum",
+   "meter": "4/4",
+   "steps": "DUXUDUX-",
+   "default_bpm": 100,
+   "level": "Бой группы «Кино»",
+   "how": "Вниз, вверх, глушение, вверх, вниз, вверх, глушение и короткая пауза."
+  },
+  {
+   "slug": "waltz",
+   "name": "Вальсовый",
+   "kind": "strum",
+   "meter": "3/4",
+   "steps": "B-D-D-",
+   "default_bpm": 80,
+   "level": "Для песен на три",
+   "how": "Бас, удар вниз, удар вниз: «раз-два-три»."
+  },
+  {
+   "slug": "pick-4",
+   "name": "Перебор четвёрка",
+   "kind": "pick",
+   "meter": "4/4",
+   "steps": "B321",
+   "default_bpm": 70,
+   "level": "Самый простой перебор",
+   "how": "Большой палец — бас, затем 3, 2, 1 струна."
+  },
+  {
+   "slug": "pick-6",
+   "name": "Перебор шестёрка",
+   "kind": "pick",
+   "meter": "3/4",
+   "steps": "B32123",
+   "default_bpm": 70,
+   "level": "Для медленных песен на три",
+   "how": "Бас, 3, 2, 1, 2, 3 — туда и обратно."
+  },
+  {
+   "slug": "pick-8",
+   "name": "Перебор восьмёрка",
+   "kind": "pick",
+   "meter": "4/4",
+   "steps": "B3231323",
+   "default_bpm": 70,
+   "level": "Для медленных песен на четыре",
+   "how": "Бас, 3, 2, 3, 1, 3, 2, 3."
+  }
+ ],
+ "substitutions": [
+  {
+   "chord": "F",
+   "replacement": "Fmaj7",
+   "note": "Мягче звучит, подходит почти везде"
+  },
+  {
+   "chord": "Bm",
+   "replacement": "Bm7",
+   "note": "Или капо на 2 лад и Am"
+  },
+  {
+   "chord": "B",
+   "replacement": "B7",
+   "note": "Открытая аппликатура"
+  }
+ ],
+ "songs": [
+  {
+   "id": 1,
+   "title": "Звезда по имени Солнце",
+   "artist": "Кино",
+   "language": "ru",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Am] [C] [Dm] [G]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 2,
+   "title": "Группа крови",
+   "artist": "Кино",
+   "language": "ru",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "tsoi",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Am] [C] [Dm] [G]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 3,
+   "title": "Пачка сигарет",
+   "artist": "Кино",
+   "language": "ru",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Am] [Em] [G] [D]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 4,
+   "title": "Кукушка",
+   "artist": "Кино",
+   "language": "ru",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Am] [F] [C] [G]",
+   "level": "medium",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 5,
+   "title": "Спокойная ночь",
+   "artist": "Кино",
+   "language": "ru",
+   "key": "Em",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Em] [C] [G] [D]",
+   "level": "medium",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 6,
+   "title": "Выхода нет",
+   "artist": "Сплин",
+   "language": "ru",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "eight",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Am] [F] [C] [G]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 7,
+   "title": "Всё идёт по плану",
+   "artist": "Гражданская оборона",
+   "language": "ru",
+   "key": "C",
+   "capo": 0,
+   "bpm": null,
+   "strum": "eight",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[C] [Am] [F] [G]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": ""
+  },
+  {
+   "id": 8,
+   "title": "Что такое осень",
+   "artist": "ДДТ",
+   "language": "ru",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Аккорды (примерный подбор)\n[Am] [Dm] [G] [C] [E]",
+   "level": "medium",
+   "is_popular": true,
+   "source_url": ""
+  }
+ ]
+}
