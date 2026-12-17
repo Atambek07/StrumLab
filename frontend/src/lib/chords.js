@@ -5,6 +5,7 @@ export const OPEN = {
   D: 'xx0232', Dm: 'xx0231', D7: 'xx0212', Dm7: 'xx0211', Dmaj7: 'xx0222', Dsus2: 'xx0230', Dsus4: 'xx0233',
   E: '022100', Em: '022000', E7: '020100', Em7: '020000', Esus4: '022200',
   G: '320003', G7: '320001', Gmaj7: '320002', Fmaj7: 'xx3210', B7: 'x21202', Bm7: 'x20202',
+  Dm7b5: 'xx0111', Ddim: 'xx0101', Ddim7: 'xx0101', Dm6: 'xx0201',
 }
 export const BARRE = {
   F: '133211', Fm: '133111', F7: '131211', 'F#': '244322', 'F#m': '244222', 'F#7': '242322', Gm: '355333',
@@ -14,7 +15,7 @@ export const BARRE = {
 const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
 const ALIAS = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', Ab: 'G#', 'A#': 'Bb', H: 'B', Cb: 'B', Fb: 'E' }
 export const SUBS = { F: 'Fmaj7', Bm: 'Bm7', B: 'B7' }
-export const CHORD_RE = /^[A-H](#|b)?(maj7|maj|m7|m|7|sus2|sus4|add9|dim|aug|6|9)*(\/[A-H](#|b)?)?$/
+export const CHORD_RE = /^[A-H](#|b)?(maj7|maj|m7|m|7|b5|sus2|sus4|add9|dim|aug|6|9)*(\/[A-H](#|b)?)?$/
 
 export function splitChord(c) {
   const m = /^([A-H])(#|b)?(.*)$/.exec(c)

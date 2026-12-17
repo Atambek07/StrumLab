@@ -8,6 +8,11 @@ def test_transpose(name, k, expected):
     assert transpose(name, k) == expected
 
 
+def test_half_diminished_and_open_dim():
+    assert chords_in("[Dm7b5]a [F#m7b5]b [Ddim]c") == ["Dm7b5", "F#m7b5", "Ddim"]
+    assert not is_barre("Dm7b5") and is_barre("F#m7b5")
+
+
 def test_normalize_and_barre():
     assert normalize("H7") == "B7"
     assert is_barre("F") and not is_barre("Fmaj7")

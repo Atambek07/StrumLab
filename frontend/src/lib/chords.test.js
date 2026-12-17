@@ -8,6 +8,10 @@ describe('chords', () => {
     expect(transpose('Hm', -2)).toBe('Am')
     expect(transpose('D/F#', 2)).toBe('E/F#')
   })
+  it('принимает m7b5 и открытые dim', () => {
+    expect(chordsIn('[Dm7b5]a [F#m7b5]b [Ddim]c')).toEqual(['Dm7b5', 'F#m7b5', 'Ddim'])
+    expect(isBarre('Dm7b5')).toBe(false)
+  })
   it('knows barre and substitutions', () => {
     expect(isBarre('F')).toBe(true)
     expect(isBarre('Fmaj7')).toBe(false)

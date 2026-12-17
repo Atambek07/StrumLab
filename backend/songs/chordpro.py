@@ -16,9 +16,10 @@ OPEN = {
     "E": "022100", "Em": "022000", "E7": "020100", "Em7": "020000", "Esus4": "022200",
     "G": "320003", "G7": "320001", "Gmaj7": "320002",
     "Fmaj7": "xx3210", "B7": "x21202", "Bm7": "x20202", "Asus2": "x02200", "Asus4": "x02230",
+    "Dm7b5": "xx0111", "Ddim": "xx0101", "Ddim7": "xx0101", "Dm6": "xx0201",
 }
 
-CHORD_RE = re.compile(r"^[A-H](#|b)?(maj7|maj|m7|m|7|sus2|sus4|add9|dim|aug|6|9)*(/[A-H](#|b)?)?$")
+CHORD_RE = re.compile(r"^[A-H](#|b)?(maj7|maj|m7|m|7|b5|sus2|sus4|add9|dim|aug|6|9)*(/[A-H](#|b)?)?$")
 _SPLIT = re.compile(r"^([A-H])(#|b)?(.*)$")
 _BRACKET = re.compile(r"\[([^\]]+)\]")
 _LABEL = re.compile(r"^\s*[^\s\[].{0,30}:\s*$")
