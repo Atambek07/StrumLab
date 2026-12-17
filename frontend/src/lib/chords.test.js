@@ -22,6 +22,8 @@ describe('chords', () => {
   it('parses paste into ChordPro', () => {
     expect(toChordPro('Am    Dm\nВечер над горой')).toBe('[Am]Вечер [Dm]над горой')
     expect(toChordPro('Припев:\n[C]Ала-Тоо')).toBe('# Припев\n[C]Ала-Тоо')
+    expect(toChordPro('Intro: Am  Dm\nПроигрыш: G C')).toBe('# Intro\n[Am] [Dm]\n# Проигрыш\n[G] [C]')
+    expect(toChordPro('Время: вечер')).toBe('Время: вечер')
     expect(chordsIn('[Am]a [G]b [Am]c [Hm]d [Куплет]')).toEqual(['Am', 'G', 'Bm'])
   })
   it('splits lines into chord segments', () => {

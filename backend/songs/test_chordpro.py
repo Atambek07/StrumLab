@@ -32,6 +32,11 @@ def test_to_chordpro_label_and_bracket_line():
     assert to_chordpro("Припев:\n[C]Ала-Тоо") == "# Припев\n[C]Ала-Тоо"
 
 
+def test_to_chordpro_labeled_chord_line():
+    assert to_chordpro("Intro: Am  Dm\nПроигрыш: G C") == "# Intro\n[Am] [Dm]\n# Проигрыш\n[G] [C]"
+    assert to_chordpro("Время: вечер") == "Время: вечер"
+
+
 def test_to_chordpro_chord_only_line():
     assert to_chordpro("Am G C\n\nтекст") == "[Am] [G] [C]\n\nтекст"
 

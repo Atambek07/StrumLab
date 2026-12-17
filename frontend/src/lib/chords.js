@@ -50,6 +50,8 @@ export function toChordPro(raw) {
   const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
   for (let i = 0; i < L.length; i++) {
     const l = L[i], next = L[i + 1]
+    const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
+    if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), lab[2].trim().split(/\s+/).map((c) => '[' + c + ']').join(' ')); continue }
     if (/^\s*[^\s[].{0,30}:\s*$/.test(l) && !isChordLine(l)) { out.push('# ' + l.trim().slice(0, -1)); continue }
     if (isChordLine(l) && next != null && next.trim() && !isChordLine(next)) {
       let t = next
