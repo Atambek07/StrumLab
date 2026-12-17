@@ -1,5 +1,11 @@
+<script>
+import { ref as keepRef } from 'vue'
+// «Могу сыграть» и прокрутка списка не сбрасываются, когда вернулся из песни.
+const kept = { canPlayOnly: keepRef(false), top: 0 }
+</script>
+
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import SegControl from '../components/SegControl.vue'
 import SongCard from '../components/SongCard.vue'
@@ -12,7 +18,9 @@ const auth = useAuth(), lib = useLibrary(), p = useProgress()
 const status = ref(sessionStorage.getItem('st') || 'learn')
 const opts = computed(() => [['learn', 'Учу'], ['know', 'Умею'], ['want', 'Хочу']].map(([value, label]) => ({ value, label, count: lib.counts[value] })))
 const sort = computed(() => p.settings.sort || 'recent')
-const canPlayOnly = ref(false)
+const canPlayOnly = kept.canPlayOnly, listEl = ref(null)
+onMounted(() => nextTick(() => { if (listEl.value) listEl.value.scrollTop = kept.top }))
+onBeforeUnmount(() => { kept.top = listEl.value?.scrollTop || 0 })
 const canPlay = (m) => m.song.chords.every((c) => p.known.includes(p.settings.subs ? substitute(c) : c))
 const SORTS = { recent: (a, b) => (b.last_opened || b.updated_at).localeCompare(a.last_opened || a.updated_at), title: (a, b) => a.song.title.localeCompare(b.song.title, 'ru'),
   difficulty: (a, b) => (a.difficulty || a.song.difficulty) - (b.difficulty || b.song.difficulty) }
@@ -33,7 +41,7 @@ const EMPTY = { learn: 'Ничего не учишь. Отметь песню «
           <button class="chip ok tap" :class="{ on: canPlayOnly }" :aria-pressed="canPlayOnly" @click="canPlayOnly = !canPlayOnly">Могу сыграть</button>
         </div>
         <div v-if="lib.error" class="err-box">{{ lib.error }} <button class="txt-btn" @click="lib.load()">Повторить</button></div>
-        <div class="list">
+        <div ref="listEl" class="list">
           <router-link v-for="(m, i) in list" :key="m.id" :to="`/song/${m.song.id}`" class="card tap" :style="{ animationDelay: i * 35 + 'ms' }">
             <SongCard :song="m.song" :rating="m.difficulty" />
             <div class="key">{{ showName(transpose(m.song.key || '?', m.transpose), p.settings.h) }}</div>
