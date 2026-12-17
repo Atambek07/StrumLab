@@ -45,3 +45,20 @@ describe('timeline', () => {
     expect(t).toEqual([{ line: 1, seg: 1 }, { line: 1, seg: 2 }, { line: 4, seg: 1 }])
   })
 })
+
+import { difficulty, foldSearch, splitSongs } from './chords'
+describe('как на сервере', () => {
+  it('сложность', () => {
+    expect(difficulty('[Am]a [G]b')).toBe(1)
+    expect(difficulty('[Am]a [F]b')).toBe(1)
+    expect(difficulty('[Am]a [Bm]b [F#m]c')).toBe(4)
+    expect(difficulty('[Am] [C] [D] [Em] [G] [A] [E]')).toBe(4)
+  })
+  it('поиск без кыргызской раскладки', () => expect(foldSearch('Көк Аң Үй')).toBe('кок ан уй'))
+  it('несколько песен ChordPro', () => {
+    const [a, b] = splitSongs('{title: Первая}\n{artist: Кто-то}\n{capo: 2}\n{soc}\n[Am]Ла-ла [G]ла\n{eoc}\n{title: Вторая}\n{comment: Куплет}\nAm    Dm\nСлова тут')
+    expect([a.title, a.artist, a.capo, a.text]).toEqual(['Первая', 'Кто-то', 2, '# Припев\n[Am]Ла-ла [G]ла'])
+    expect([b.title, b.text, b.chords]).toEqual(['Вторая', '# Куплет\n[Am]Слова [Dm]тут', ['Am', 'Dm']])
+    expect(splitSongs('\nAm  G\nпросто текст')[0].title).toBe('')
+  })
+})

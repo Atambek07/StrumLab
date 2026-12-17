@@ -111,3 +111,39 @@ export function timeline(lines) {
   lines.forEach((l, line) => l.type === 'line' && l.segs.forEach((s, seg) => s.chord && out.push({ line, seg })))
   return out
 }
+
+// ===== То же, что на сервере (backend/songs/chordpro.py): нужно офлайн-режиму APK =====
+export const needsBarre = (chords, withSubs = false) => chords.some((c) => isBarre(withSubs ? substitute(c) : c))
+export function difficulty(text) {
+  const chords = chordsIn(text)
+  if (!chords.length) return 1
+  const lines = (text || '').split('\n').filter((l) => l.includes('['))
+  const perLine = lines.reduce((s, l) => s + (l.match(/\[[^\]]+\]/g) || []).length, 0) / Math.max(lines.length, 1)
+  return Math.min(1 + (chords.length >= 5) + (chords.length >= 7) + 2 * needsBarre(chords, true) + (perLine >= 3), 5)
+}
+export const foldSearch = (s) => (s || '').toLowerCase().replace(/ң/g, 'н').replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е')
+
+const META = { title: 'title', t: 'title', artist: 'artist', subtitle: 'artist', st: 'artist', key: 'key', capo: 'capo', tempo: 'bpm' }
+const SECTION = { start_of_chorus: 'Припев', soc: 'Припев', start_of_verse: 'Куплет', sov: 'Куплет', start_of_bridge: 'Бридж', sob: 'Бридж', start_of_tab: 'Табулатура', sot: 'Табулатура' }
+// Несколько песен ChordPro ({title: …} разделяет) → [{title, artist, key, capo, bpm, text, chords}].
+export function splitSongs(raw) {
+  const songs = []
+  let cur = null
+  const start = (title = '') => { cur = { title: title.slice(0, 200), artist: '', lines: [] }; songs.push(cur) }
+  for (const line of (raw || '').replace(/\r/g, '').split('\n')) {
+    const m = /^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i.exec(line.trim())
+    if (m) {
+      const name = m[1].toLowerCase(), val = (m[2] || '').trim(), field = META[name]
+      if (field === 'title') { start(val); continue }
+      if (!cur) start()
+      if (field === 'capo' || field === 'bpm') cur[field] = /^\d+$/.test(val) ? +val : null
+      else if (field) cur[field] = val.slice(0, 200)
+      else if (SECTION[name]) cur.lines.push('# ' + SECTION[name])
+      else if (['comment', 'c', 'ci'].includes(name)) cur.lines.push('# ' + val)
+      continue
+    }
+    if (!cur) { if (!line.trim()) continue; start() }
+    cur.lines.push(line)
+  }
+  return songs.map(({ lines, ...s }) => { const text = toChordPro(lines.join('\n').trim()); return { ...s, text, chords: chordsIn(text) } })
+}
