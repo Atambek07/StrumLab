@@ -426,3 +426,4 @@ a{color:inherit;text-decoration:none}
   .playbar{flex-direction:row;align-items:center}
   .playbar .r:first-child{flex:1}
 }
+.voic{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}.voic>b{font:700 15px var(--f-chord);width:32px;flex:none}.voic>button{flex:none;border-radius:14px;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .2s}.voic>button.on{box-shadow:inset 0 0 0 2px var(--accent)}.voic .cd small{font-family:var(--f-chord)}

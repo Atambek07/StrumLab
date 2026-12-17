@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ChordDiagram from '../components/ChordDiagram.vue'
 import Icon from '../components/Icon.vue'
-import { BARRE, OPEN, isBarre } from '../lib/chords'
+import { BARRE, OPEN, VOICINGS, isBarre } from '../lib/chords'
 import { useProgress } from '../stores/progress'
 
 const router = useRouter(), p = useProgress()
@@ -11,6 +11,7 @@ const ALL = ['Am', 'C', 'D', 'Dm', 'Em', 'E', 'G', 'A', 'E7', 'A7', 'D7', 'G7', 
 const f = ref('all')
 const list = computed(() => ALL.filter((c) => (OPEN[c] || BARRE[c]) && (f.value === 'all' || (f.value === 'known' ? p.known.includes(c) : f.value === 'new' ? !p.known.includes(c) : isBarre(c)))))
 const CH = [['all', 'Все'], ['known', 'Умею'], ['new', 'Не умею'], ['barre', 'Баре']]
+const pickVoicing = (c, sh) => p.setSetting('voicings', { ...(p.settings.voicings || {}), [c]: sh })
 const SUB = [['F', 'Fmaj7', 'Мягче звучит, подходит почти везде'], ['Bm', 'Bm7', 'Или капо на 2 лад и Am'], ['B', 'B7', 'Открытая аппликатура']]
 </script>
 <template>
@@ -22,6 +23,13 @@ const SUB = [['F', 'Fmaj7', 'Мягче звучит, подходит почт�
       <div class="cgrid">
         <button v-for="c in list" :key="c" class="tap" style="all:unset;display:block;cursor:pointer" :aria-pressed="p.known.includes(c)" :aria-label="c + (p.known.includes(c) ? ', умею' : '')" @click="p.toggle('known', c)">
           <ChordDiagram :name="c" :h="p.settings.h" :class="{ known: p.known.includes(c), barre: isBarre(c) }" />
+        </button>
+      </div>
+      <div class="sec-h">Аппликатуры — выбери удобную</div>
+      <div v-for="(shapes, c) in VOICINGS" :key="c" class="voic">
+        <b>{{ c }}</b>
+        <button v-for="(sh, i) in shapes" :key="sh" class="tap" :class="{ on: (p.settings.voicings?.[c] || shapes[0]) === sh }" :aria-pressed="(p.settings.voicings?.[c] || shapes[0]) === sh" :aria-label="`${c}: ${sh}`" @click="pickVoicing(c, sh)">
+          <ChordDiagram :name="c" :shape="sh" :note="i ? sh : 'основная'" />
         </button>
       </div>
       <div class="sec-h">Замены для баре</div>
