@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
+import StrumHand from '../components/StrumHand.vue'
 import StrumRow from '../components/StrumRow.vue'
 import { createBeat } from '../lib/audio'
 import { getStrums } from '../lib/cache'
@@ -35,6 +36,7 @@ onBeforeUnmount(() => beat.stop())
       <template v-if="s">
         <div ref="nowEl" class="nowchord">{{ showName(now, p.settings.h) }}<small>{{ started ? '&nbsp;' : 'нажми ▶' }}</small></div>
         <StrumRow :pattern="s.steps" :active="step" big />
+        <StrumHand :pattern="s.steps" :step="step" :bpm="bpm" />
         <p class="prose">↓ вниз · ↑ вверх · <b style="color:var(--warn)">×</b> глушение · Б бас · 1–3 струны · <b>·</b> пауза, рука не останавливается</p>
         <div class="box"><div class="tempo">
           <span class="step"><button class="tap" aria-label="Медленнее" @click="setBpm(-5)"><span>−</span></button></span>
