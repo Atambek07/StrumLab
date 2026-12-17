@@ -8,6 +8,8 @@ import { getSong, getStrums } from '../lib/cache'
 import { parseChordPro, showName, substitute, timeline, transpose } from '../lib/chords'
 import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
+import { useLibrary } from '../stores/library'
+import { api } from '../lib/api'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
 usePractice()
@@ -68,6 +70,15 @@ function syncBeat() {
 }
 const toggleBeat = () => { strumOn.value = !strumOn.value; syncBeat() }
 const toggleMetro = () => { metroOn.value = !metroOn.value; syncBeat() }
+// Сет-лист: ?set=id&i=номер — песни подряд с кнопкой «Следующая».
+const lib = useLibrary()
+const setId = route.query.set, setIdx = +route.query.i || 0, setlist = ref(null)
+if (setId) api(`my/setlists/${setId}/`).then((s) => (setlist.value = s)).catch((e) => console.warn('Сет не загрузился', e))
+const nextSong = computed(() => setlist.value?.songs[setIdx + 1] || null)
+function goSet(i) {
+  const s = setlist.value.songs[i], e = lib.entry(s.id)
+  router.replace({ path: `/song/${s.id}/play`, query: { set: setId, i, shift: e?.transpose || 0, capo: e?.capo ?? 0 } })
+}
 const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
 </script>
 
@@ -75,12 +86,17 @@ const sub = computed(() => song.value && `${showName(transpose(song.value.key ||
   <section class="view play">
     <div class="body">
       <div class="appbar"><button class="ib fill tap" aria-label="Закрыть" @click="router.back()"><Icon name="close" /></button>
-        <div class="t"><h1 style="font-size:15px">{{ song?.title }}</h1><div>{{ sub }}</div></div>
+        <div class="t"><h1 style="font-size:15px">{{ song?.title }}</h1><div>{{ setlist ? `Сет «${setlist.name}» · ${setIdx + 1} из ${setlist.songs.length}` : sub }}</div></div>
         <span class="pill" :class="{ warn: !wakeOk }" :title="wakeOk ? 'Экран не гаснет во время игры' : 'Браузер не держит экран: увеличь время блокировки в настройках телефона'"><i />{{ wakeOk ? 'Не гаснет' : 'Может погаснуть' }}</span></div>
       <div v-if="error" class="err-box">{{ error }}</div>
       <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" @click="onLyrics" />
     </div>
     <div class="playbar">
+      <div v-if="setlist" class="r set-nav">
+        <button class="pb tap" :disabled="setIdx === 0" aria-label="Предыдущая песня" @click="goSet(setIdx - 1)"><Icon name="back" /></button>
+        <button v-if="nextSong" class="pb tap next" @click="goSet(setIdx + 1)">Следующая: {{ nextSong.title }}<Icon name="chev" /></button>
+        <span v-else class="pb next" style="background:none">Последняя песня сета</span>
+      </div>
       <div class="r"><button class="chip tap" :class="{ on: follow }" :aria-pressed="follow" @click="follow = !follow; elapsed = 0" style="height:32px;padding:0 10px;font-size:12px">По темпу</button>
         <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">1 аккорд = 1 такт · нажми на строку, чтобы перейти</span></template>
         <template v-else><span style="font-size:12px;color:var(--mute)">Скорость</span>
