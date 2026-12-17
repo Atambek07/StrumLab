@@ -5,7 +5,7 @@ import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
-import { showName, substitute, transpose } from '../lib/chords'
+import { parseChordPro, showName, substitute, timeline, transpose } from '../lib/chords'
 import { useProgress } from '../stores/progress'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
@@ -21,11 +21,26 @@ const tempo = computed(() => bpm.value ?? (song.value?.bpm || strum.value?.defau
 const setTempo = (d) => (bpm.value = Math.max(40, Math.min(160, tempo.value + d)))
 const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
 let raf = 0, last = 0
+// По темпу: один аккорд — один такт; elapsed копится только пока не на паузе.
+const follow = ref(false), elapsed = ref(0)
+const steps = computed(() => (song.value ? timeline(parseChordPro(song.value.text)) : []))
+const barSec = computed(() => (60 / tempo.value) * (strum.value?.meter === '3/4' ? 3 : 4))
+const active = computed(() => (follow.value ? steps.value[Math.min(Math.floor(elapsed.value / barSec.value), steps.value.length - 1)] : null))
+function onLyrics(e) {
+  const line = e.target.closest('p[data-i]')
+  const k = follow.value && line ? steps.value.findIndex((s) => s.line === +line.dataset.i) : -1
+  if (k >= 0) { elapsed.value = k * barSec.value; running.value = true } else running.value = !running.value
+}
 
 function tick(t) {
   const el = lyr.value?.$el, dt = Math.min(64, t - last); last = t
   if (el) {
-    if (running.value) el.scrollTop += speed.value * dt * 0.022
+    if (follow.value) {
+      if (running.value) elapsed.value += dt / 1000
+      if (elapsed.value >= steps.value.length * barSec.value) running.value = false
+      const cur = active.value && el.querySelector(`p[data-i="${active.value.line}"]`)
+      if (cur) el.scrollTop += (cur.offsetTop - el.clientHeight * 0.32 - el.scrollTop) * 0.12 // плавно догоняем строку
+    } else if (running.value) el.scrollTop += speed.value * dt * 0.022
     const mid = el.scrollTop + el.clientHeight * 0.32
     for (const n of el.querySelectorAll('p,.lb')) n.style.opacity = Math.max(0.35, 1 - Math.abs(n.offsetTop + n.offsetHeight / 2 - mid) / (el.clientHeight * 0.55)).toFixed(2)
   }
@@ -61,12 +76,14 @@ const sub = computed(() => song.value && `${showName(transpose(song.value.key ||
         <div class="t"><h1 style="font-size:15px">{{ song?.title }}</h1><div>{{ sub }}</div></div>
         <span class="pill" :class="{ warn: !wakeOk }" :title="wakeOk ? 'Экран не гаснет во время игры' : 'Браузер не держит экран: увеличь время блокировки в настройках телефона'"><i />{{ wakeOk ? 'Не гаснет' : 'Может погаснуть' }}</span></div>
       <div v-if="error" class="err-box">{{ error }}</div>
-      <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" @click="running = !running" />
+      <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" @click="onLyrics" />
     </div>
     <div class="playbar">
-      <div class="r"><span style="font-size:12px;color:var(--mute);width:70px">Прокрутка</span>
+      <div class="r"><button class="chip tap" :class="{ on: follow }" :aria-pressed="follow" @click="follow = !follow; elapsed = 0" style="height:32px;padding:0 10px;font-size:12px">По темпу</button>
+        <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">1 аккорд = 1 такт · нажми на строку, чтобы перейти</span></template>
+        <template v-else><span style="font-size:12px;color:var(--mute)">Скорость</span>
         <input v-model.number="speed" type="range" class="range" min="0" max="3" step="0.1" aria-label="Скорость прокрутки" :style="{ '--p': (speed / 3) * 100 + '%' }" />
-        <b style="font:700 14px var(--f-chord);width:40px;text-align:right">{{ speed.toFixed(1) }}×</b></div>
+        <b style="font:700 14px var(--f-chord);width:40px;text-align:right">{{ speed.toFixed(1) }}×</b></template></div>
       <div class="r">
         <button class="pb tap" aria-label="Размер шрифта" @click="fontStep">Aa</button>
         <button v-if="strum" class="pb tap" :class="{ on: strumOn }" :aria-pressed="strumOn" aria-label="Бой" @click="toggleBeat"><Icon name="strum" /><span class="beatdots"><i v-for="i in strum.steps.length" :key="i" :class="{ on: i - 1 === dot }" /></span></button>
