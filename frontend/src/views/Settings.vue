@@ -3,6 +3,9 @@ import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import SegControl from '../components/SegControl.vue'
 import { toast } from '../lib/toast'
+import { LOCAL } from '../lib/api'
+import { saveBackup } from '../lib/backup'
+import { ref } from 'vue'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
 import { useProgress } from '../stores/progress'
@@ -11,6 +14,11 @@ const router = useRouter(), p = useProgress(), auth = useAuth(), lib = useLibrar
 function setTheme(v) {
   const go = () => p.setSetting('theme', v)
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go()
+}
+const saving = ref(false)
+async function backup() {
+  saving.value = true
+  try { toast(`Сохранено: ${await saveBackup()}`) } catch (e) { toast('Не сохранилось: ' + e.message) } finally { saving.value = false }
 }
 async function logout() {
   try { await auth.logout(); lib.reset(); p.unsync(); toast('Вышел из аккаунта'); router.replace('/') } catch (e) { toast(e.message) }
@@ -30,11 +38,12 @@ async function logout() {
         <div class="it"><span>Замены для баре<br /><em style="font-size:12px">F → Fmaj7, Bm → Bm7, B → B7</em></span><button class="switch tap" role="switch" :aria-checked="p.settings.subs" aria-label="Замены для баре" @click="p.setSetting('subs', !p.settings.subs)" /></div>
       </div>
       <div class="group"><h6>Песни</h6>
-        <a v-if="auth.user" class="it tap" href="/api/my/export/" download="strumlab-songs.json"><span>Экспорт всех песен</span><em>.json</em></a>
+        <button v-if="auth.user" class="it tap" :disabled="saving" @click="backup"><span>Резервная копия всех песен</span><em>{{ saving ? '…' : '.json' }}</em></button>
         <router-link v-if="auth.user" to="/import" class="it tap"><span>Импорт и вставка пачкой</span><em>файл или ChordPro</em></router-link>
         <router-link v-else to="/login" class="it tap"><span>Войти, чтобы сохранять песни</span><em>›</em></router-link>
       </div>
-      <div v-if="auth.user" class="group"><h6>Аккаунт</h6>
+      <p v-if="LOCAL" class="prose">Всё хранится на этом телефоне. Делай резервную копию время от времени: если удалить приложение, песни пропадут.</p>
+      <div v-if="auth.user && !LOCAL" class="group"><h6>Аккаунт</h6>
         <button class="it tap" @click="logout"><span>{{ auth.user.username }}</span><em style="color:var(--warn)">Выйти</em></button>
       </div>
     </div>

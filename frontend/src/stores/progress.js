@@ -103,5 +103,17 @@ export const useProgress = defineStore('progress', {
       } catch (e) { console.warn('Не удалось загрузить прогресс с сервера', e) }
     },
     unsync() { this.synced = false },
+    // Восстановление из файла в APK: объединяем с тем, что уже есть на телефоне.
+    mergeBackup(prog = {}, known = []) {
+      const union = (a, b) => [...new Set([...(a || []), ...(b || [])])]
+      this.road = union(this.road, prog.road)
+      this.lessons = union(this.lessons, prog.lessons)
+      this.known = union(this.known, known.length ? known : prog.known)
+      for (const [pair, n] of Object.entries(prog.best || {})) this.best[pair] = Math.max(n, this.best[pair] || 0)
+      this.practice = mergePractice(this.practice, prog.practice)
+      const seen = new Set(this.trainerLog.map((r) => r.join('|')))
+      for (const r of prog.trainerLog || prog.trainer_log || []) if (!seen.has(r.join('|'))) this.trainerLog.push(r)
+      this.save()
+    },
   },
 })

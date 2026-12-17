@@ -1,5 +1,7 @@
 const csrf = () => document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] || ''
 export const TIMEOUT_MS = 15000
+// APK без сервера: всё хранится на телефоне (lib/local.js). Включается сборкой с VITE_LOCAL=1.
+export const LOCAL = import.meta.env.VITE_LOCAL === '1'
 
 function message(data, status) {
   if (status >= 500) return 'Сервер сейчас не отвечает как надо. Попробуй чуть позже.'
@@ -10,6 +12,7 @@ function message(data, status) {
 }
 
 export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS } = {}) {
+  if (LOCAL) return (await import('./local')).localApi(path, { method, body: body || {} })
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), timeout) // медленная сеть: не висим бесконечно
   let r

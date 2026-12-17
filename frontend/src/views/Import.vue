@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import SegControl from '../components/SegControl.vue'
-import { api } from '../lib/api'
+import { api, LOCAL } from '../lib/api'
 import { toast } from '../lib/toast'
 import { useLibrary } from '../stores/library'
 import { useProgress } from '../stores/progress'
@@ -26,7 +26,8 @@ async function onFile(e) {
   busy.value = true
   try {
     const r = await api('my/import/', { method: 'POST', body: { export: data } })
-    await Promise.all([lib.load(), p.syncFromServer()])
+    if (LOCAL) p.mergeBackup(r.progress || {}, data.known_chords || [])
+    await Promise.all([lib.load(), LOCAL ? null : p.syncFromServer()])
     toast(`Восстановлено: песен ${r.created}, статусов ${r.statuses}`)
     router.back()
   } catch (err) { error.value = err.message } finally { busy.value = false }

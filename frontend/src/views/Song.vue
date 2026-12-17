@@ -7,7 +7,7 @@ import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
 import SegControl from '../components/SegControl.vue'
 import StrumRow from '../components/StrumRow.vue'
-import { api } from '../lib/api'
+import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
 import { SUBS, capoFix, isBarre, showName, substitute, transpose } from '../lib/chords'
@@ -119,7 +119,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       <div class="appbar"><button class="ib tap" aria-label="Назад" @click="router.back()"><Icon name="back" /></button>
         <div class="t"><h1>{{ song?.title || '…' }}</h1><div>{{ song?.artist }}</div></div>
         <button v-if="song" class="ib tap" aria-label="Печать или PDF" @click="printSong"><Icon name="print" /></button>
-        <button v-if="song" class="ib tap" aria-label="Поделиться: только аккорды и бой" :disabled="sharing" @click="share"><Icon name="share" /></button></div>
+        <button v-if="song && !LOCAL" class="ib tap" aria-label="Поделиться: только аккорды и бой" :disabled="sharing" @click="share"><Icon name="share" /></button></div>
       <StateBox :loading="loading && !song" :error="error" :retry="error === 'Песня не найдена' ? null : load" />
       <template v-if="song">
         <div class="meta">
