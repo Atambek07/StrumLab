@@ -20,7 +20,7 @@ const s = ref(null), strum = ref(null), error = ref(''), busy = ref(false)
 const loading = ref(true)
 const load = () => {
   error.value = ''; loading.value = true
-  api(`share/${token}/`).then(async (d) => { s.value = d; if (d.strum) strum.value = (await getStrums().catch(() => [])).find((x) => x.slug === d.strum) || null })
+  api(`share/${token}/`).then(async (d) => { s.value = d; document.title = `${d.title}: аккорды — StrumLab`; if (d.strum) strum.value = (await getStrums().catch(() => [])).find((x) => x.slug === d.strum) || null })
     .catch((e) => (error.value = e.message)).finally(() => (loading.value = false))
 }
 load()

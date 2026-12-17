@@ -29,6 +29,7 @@ async function load() {
     shift.value = entry.value?.transpose || 0
     capoAdd.value = entry.value?.capo != null ? entry.value.capo - song.value.capo : 0
     notes.value = entry.value?.notes || ''
+    document.title = `${song.value.title} — StrumLab`
     if (entry.value) lib.update(entry.value.id, { last_opened: new Date().toISOString() }).catch((e) => console.warn('Не отметил открытие', e))
     if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
   } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message } finally { loading.value = false }
