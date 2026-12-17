@@ -31,11 +31,11 @@ watch(() => toastState.id, () => { toastOn.value = false; requestAnimationFrame(
       </transition>
     </router-view>
   </div>
-  <nav class="tabbar" :class="{ away: !route.meta.tab }" aria-label="Разделы">
+  <transition name="tabbar"><nav v-show="route.meta.tab" class="tabbar" aria-label="Разделы">
     <router-link v-for="[id, to, icon, label] in TABS" :key="id" :to="to" class="tab tap" :class="{ on: route.meta.tab === id }"
       :aria-current="route.meta.tab === id ? 'page' : null">
       <Icon :name="icon" />{{ label }}
     </router-link>
-  </nav>
+  </nav></transition>
   <transition name="toast"><div v-if="toastOn" class="toast" role="status"><i>✓</i><span>{{ toastState.text }}</span></div></transition>
 </template>
