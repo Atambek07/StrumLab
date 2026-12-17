@@ -81,6 +81,7 @@ class Song(models.Model):
     barre_free_with_subs = models.BooleanField(default=True, editable=False)
     level = models.CharField(max_length=6, choices=Level.choices, default=Level.EASY)
     is_popular = models.BooleanField(default=False)
+    difficulty = models.PositiveSmallIntegerField(default=1, editable=False, help_text="1–5, считается по аккордам")
     source_url = models.URLField(blank=True)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="own_songs",
                               help_text="Пусто — общий каталог")
@@ -101,6 +102,7 @@ class Song(models.Model):
         self.has_barre = chordpro.needs_barre(self.chords)
         self.barre_free_with_subs = not chordpro.needs_barre(self.chords, with_subs=True)
         self.search_index = search_text(f"{self.title} {self.artist}")
+        self.difficulty = chordpro.difficulty(self.text)
         super().save(*args, **kwargs)
 
 

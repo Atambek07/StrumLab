@@ -30,8 +30,8 @@ class SongListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Song
         fields = ["id", "title", "artist", "language", "key", "capo", "bpm", "strum", "chords", "has_barre",
-                  "barre_free_with_subs", "level", "is_popular", "is_own", "my_status", "updated_at"]
-        read_only_fields = ["chords", "has_barre", "barre_free_with_subs", "is_popular", "updated_at"]
+                  "barre_free_with_subs", "level", "difficulty", "is_popular", "is_own", "my_status", "updated_at"]
+        read_only_fields = ["chords", "has_barre", "barre_free_with_subs", "difficulty", "is_popular", "updated_at"]
 
     def _user(self):
         req = self.context.get("request")
