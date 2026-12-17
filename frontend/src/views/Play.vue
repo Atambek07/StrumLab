@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
@@ -11,7 +11,10 @@ import { useProgress } from '../stores/progress'
 const route = useRoute(), router = useRouter(), p = useProgress()
 const song = ref(null), strum = ref(null), error = ref('')
 const shift = +route.query.shift || 0, capo = route.query.capo ?? ''
-const speed = ref(1.2), running = ref(true), wake = ref(null), wakeOk = ref(false)
+const speed = ref(p.settings.speeds?.[route.params.id] ?? 1.2), running = ref(true)
+let speedT = 0
+watch(speed, (v) => { clearTimeout(speedT); speedT = setTimeout(() => p.setSetting('speeds', { ...(p.settings.speeds || {}), [route.params.id]: v }), 600) })
+const wake = ref(null), wakeOk = ref(false)
 const lyr = ref(null), beat = createBeat(), dot = ref(-1)
 const strumOn = ref(false), metroOn = ref(false), bpm = ref(null)
 const tempo = computed(() => bpm.value ?? (song.value?.bpm || strum.value?.default_bpm || 80))
