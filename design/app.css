@@ -9,8 +9,8 @@
 }
 .phone[data-theme=light]{
   --bg:#faf6f0; --surface:#ffffff; --surface-2:#f1eae0; --line:#e2d7c9;
-  --ink:#1d1712; --mute:#6e6154; --accent:#b8740c; --accent-ink:#ffffff;
-  --ok:#1d8648; --warn:#c2511c; --chord:#a5640a; --mark:rgb(184 116 12 / .2);
+  --ink:#1d1712; --mute:#6e6154; --accent:#935d0a; --accent-ink:#ffffff;
+  --ok:#1a7740; --warn:#af4919; --chord:#985c09; --mark:rgb(184 116 12 / .2);
 }
 
 /* ===== Телефон ===== */

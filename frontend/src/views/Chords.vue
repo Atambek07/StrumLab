@@ -21,7 +21,7 @@ const SUB = [['F', 'Fmaj7', 'Мягче звучит, подходит почт�
       <div class="chips"><button v-for="[k, t] in CH" :key="k" class="chip tap" :class="{ on: f === k }" @click="f = k">{{ t }}</button></div>
       <div style="font-size:12px;color:var(--mute)">Нажми на аккорд, чтобы отметить «умею»</div>
       <div class="cgrid">
-        <button v-for="c in list" :key="c" class="tap" style="all:unset;display:block;cursor:pointer" :aria-pressed="p.known.includes(c)" :aria-label="c + (p.known.includes(c) ? ', умею' : '')" @click="p.toggle('known', c)">
+        <button v-for="c in list" :key="c" class="tap plain-btn" :aria-pressed="p.known.includes(c)" :aria-label="c + (p.known.includes(c) ? ', умею' : '')" @click="p.toggle('known', c)">
           <ChordDiagram :name="c" :h="p.settings.h" :class="{ known: p.known.includes(c), barre: isBarre(c) }" />
         </button>
       </div>

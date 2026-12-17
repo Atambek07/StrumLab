@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
@@ -16,7 +17,9 @@ const s = ref(null), error = ref(''), bpm = ref(70), step = ref(-1), now = ref('
 const SEQS = ['Am Dm G C', 'Am', 'Em C G D']
 const seq = ref(SEQS[0])
 const beat = createBeat()
-getStrums().then((all) => { s.value = all.find((x) => x.slug === route.params.slug); if (!s.value) error.value = 'Такого боя нет'; else bpm.value = s.value.default_bpm }).catch((e) => (error.value = e.message))
+const loading = ref(true)
+const load = () => { error.value = ''; loading.value = true; getStrums().then((all) => { s.value = all.find((x) => x.slug === route.params.slug); if (!s.value) error.value = 'Такого боя нет'; else bpm.value = s.value.default_bpm }).catch((e) => (error.value = e.message)).finally(() => (loading.value = false)) }
+load()
 const nowEl = ref(null)
 function toggle() {
   if (beat.state.on) { beat.stop(); step.value = -1; return }
@@ -34,7 +37,7 @@ onBeforeUnmount(() => beat.stop())
   <section class="view">
     <div class="body scroll">
       <div class="appbar"><button class="ib tap" aria-label="Назад" @click="router.back()"><Icon name="back" /></button><div class="t"><h1>{{ s?.name }}</h1><div>{{ s?.meter }} · {{ s?.level }}</div></div></div>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :loading="loading" :error="error" :retry="s ? null : load" />
       <template v-if="s">
         <div ref="nowEl" class="nowchord">{{ showName(now, p.settings.h) }}<small>{{ started ? '&nbsp;' : 'нажми ▶' }}</small></div>
         <StrumRow :pattern="s.steps" :active="step" big />

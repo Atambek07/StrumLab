@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChordDiagram from '../components/ChordDiagram.vue'
@@ -16,20 +17,22 @@ import { useLibrary } from '../stores/library'
 import { useProgress } from '../stores/progress'
 
 const route = useRoute(), router = useRouter(), auth = useAuth(), lib = useLibrary(), p = useProgress()
-const song = ref(null), error = ref(''), strum = ref(null)
+const song = ref(null), error = ref(''), strum = ref(null), loading = ref(true)
 const shift = ref(0), capoAdd = ref(0)
 const entry = computed(() => song.value && lib.entry(song.value.id))
 const beat = createBeat(), step = ref(-1)
 
 async function load() {
+  error.value = ''; loading.value = true
   try {
     song.value = await getSong(route.params.id)
     shift.value = entry.value?.transpose || 0
     capoAdd.value = entry.value?.capo != null ? entry.value.capo - song.value.capo : 0
     notes.value = entry.value?.notes || ''
+    document.title = `${song.value.title} — StrumLab`
     if (entry.value) lib.update(entry.value.id, { last_opened: new Date().toISOString() }).catch((e) => console.warn('Не отметил открытие', e))
     if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
-  } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message }
+  } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message } finally { loading.value = false }
 }
 load()
 
@@ -117,7 +120,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
         <div class="t"><h1>{{ song?.title || '…' }}</h1><div>{{ song?.artist }}</div></div>
         <button v-if="song" class="ib tap" aria-label="Печать или PDF" @click="printSong"><Icon name="print" /></button>
         <button v-if="song" class="ib tap" aria-label="Поделиться: только аккорды и бой" :disabled="sharing" @click="share"><Icon name="share" /></button></div>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :loading="loading && !song" :error="error" :retry="error === 'Песня не найдена' ? null : load" />
       <template v-if="song">
         <div class="meta">
           <div><small>Тон</small><b class="c">{{ showName(transpose(song.key || '?', shift), p.settings.h) }}</b></div>

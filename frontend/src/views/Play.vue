@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
@@ -79,6 +80,7 @@ function goSet(i) {
   const s = setlist.value.songs[i], e = lib.entry(s.id)
   router.replace({ path: `/song/${s.id}/play`, query: { set: setId, i, shift: e?.transpose || 0, capo: e?.capo ?? 0 } })
 }
+const reload = () => location.reload()
 const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
 </script>
 
@@ -88,7 +90,7 @@ const sub = computed(() => song.value && `${showName(transpose(song.value.key ||
       <div class="appbar"><button class="ib fill tap" aria-label="Закрыть" @click="router.back()"><Icon name="close" /></button>
         <div class="t"><h1 style="font-size:15px">{{ song?.title }}</h1><div>{{ setlist ? `Сет «${setlist.name}» · ${setIdx + 1} из ${setlist.songs.length}` : sub }}</div></div>
         <span class="pill" :class="{ warn: !wakeOk }" :title="wakeOk ? 'Экран не гаснет во время игры' : 'Браузер не держит экран: увеличь время блокировки в настройках телефона'"><i />{{ wakeOk ? 'Не гаснет' : 'Может погаснуть' }}</span></div>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :loading="!song && !error" :error="error" :retry="reload" />
       <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" @click="onLyrics" />
     </div>
     <div class="playbar">
