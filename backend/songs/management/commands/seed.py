@@ -32,14 +32,13 @@ POPULAR = [
     ("Пачка сигарет", "Кино", "Am Em G D", "six", "easy"),
     ("Кукушка", "Кино", "Am F C G", "six", "medium"),
     ("Спокойная ночь", "Кино", "Em C G D", "six", "medium"),
-    ("Выхода нет", "Сплин", "Am F C G", "eight", "easy"),
-    ("Всё идёт по плану", "Гражданская оборона", "C Am F G", "eight", "easy"),
     ("Что такое осень", "ДДТ", "Am Dm G C E", "six", "medium"),
 ]
 
 
-# Кыргызские песни: аккорды по частям из открытых подборов (источник у каждой), без текстов песен.
-KYRGYZ = Path(__file__).resolve().parents[2] / "data" / "kyrgyz.json"
+# Хиты по языкам: аккорды по частям из открытых подборов (источник у каждой), без текстов песен.
+DATA = Path(__file__).resolve().parents[2] / "data"
+CATALOG = {"kyrgyz.json": Song.Lang.KY, "kazakh.json": Song.Lang.KK, "russian.json": Song.Lang.RU, "english.json": Song.Lang.EN}
 
 
 def chords_text(sections):
@@ -70,12 +69,13 @@ class Command(BaseCommand):
             song, _ = Song.objects.update_or_create(title=title, artist=artist, owner=None, defaults=dict(
                 language=Song.Lang.RU, text=f"# Аккорды (примерный подбор)\n{line}", strum=strums[strum],
                 level=level, is_popular=True, strum_source=Song.StrumSource.SUGGESTED))
-        for s in json.loads(KYRGYZ.read_text(encoding="utf-8")):
-            text = chords_text(s["sections"])
-            d = difficulty(text)
-            Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
-                language=Song.Lang.KY, key=s["key"], text=text, strum=strums.get(s.get("strum")), is_popular=True,
-                level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
-                strum_source=Song.StrumSource.SUGGESTED))
+        for name, lang in CATALOG.items():
+            for s in json.loads((DATA / name).read_text(encoding="utf-8")):
+                text = chords_text(s["sections"])
+                d = difficulty(text)
+                Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
+                    language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True,
+                    level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
+                    strum_source=Song.StrumSource.SUGGESTED))  # бой «шестёрка» — предложение, в источниках боя нет
         self.stdout.write(self.style.SUCCESS(
             f"Аккордов {Chord.objects.count()}, боёв {StrumPattern.objects.count()}, песен в каталоге {Song.objects.filter(owner=None).count()}"))
