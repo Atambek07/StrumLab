@@ -25,7 +25,20 @@ const SOUNDS = {
   click4: () => { for (let i = 0; i < 8; i++) click(i * 0.5, i % 4 === 0) },
   click3: () => { for (let i = 0; i < 6; i++) click(i * 0.5, i % 3 === 0) },
 }
-function listen(snd) { (SOUNDS[snd] || (() => strum(snd)))(); playing.value = snd; setTimeout(() => playing.value === snd && (playing.value = ''), 1400) }
+// prog:Am,Dm — аккорды по очереди; pattern:шаги:аккорд:темп[:bad] — бой (bad — рука «замирает» на паузах); soft:Am — пальцами.
+function special(snd) {
+  const [kind, a, b, c, d] = snd.split(':')
+  if (kind === 'prog') { a.split(',').forEach((ch, i) => strum(ch, { at: i * 0.9, decay: 1 })); return true }
+  if (kind === 'soft') { strum(a, { gap: 35, vol: 0.035 }); return true }
+  if (kind === 'pattern') {
+    const ac = ctx(); if (!ac) return true
+    let t = ac.currentTime + 0.05
+    for (let r = 0; r < 2; r++) for (const s of a) { if (s !== '-') hit(s, b, t); t += (30 / +c) * (d === 'bad' && s === '-' ? 1.7 : 1) }
+    return true
+  }
+  return false
+}
+function listen(snd) { if (!special(snd)) (SOUNDS[snd] || (() => strum(snd)))(); playing.value = snd; setTimeout(() => playing.value === snd && (playing.value = ''), 1400) }
 function toggleDone() { p.toggle('lessons', id); if (done.value) toast('Урок пройден') }
 </script>
 <template>
