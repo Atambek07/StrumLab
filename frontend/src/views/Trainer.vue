@@ -5,6 +5,7 @@ import ChordDiagram from '../components/ChordDiagram.vue'
 import Icon from '../components/Icon.vue'
 import { click, strum } from '../lib/audio'
 import { PAIRS } from '../content/learning'
+import { BARRE, OPEN, shapeOf } from '../lib/chords'
 import { toast } from '../lib/toast'
 import { useProgress } from '../stores/progress'
 
@@ -39,13 +40,30 @@ function finish() {
   if (goal && n.value >= goal[1] && !p.road.includes(goal[0])) p.toggle('road', goal[0])
 }
 function choose(pr) { stop(); router.replace(`/trainer/${encodeURIComponent(pr.join(','))}`); left.value = 60; n.value = 0 }
+// Случайная пара — из аккордов «умею» (если их меньше двух — из простых открытых); своя — любые два.
+const ALL = [...Object.keys(OPEN), ...Object.keys(BARRE)]
+const pool = computed(() => { const k = p.known.filter((c) => shapeOf(c)); return k.length >= 2 ? k : ['Am', 'C', 'D', 'Dm', 'Em', 'G', 'E', 'A'] })
+function randomPair() {
+  const a = pool.value, x = a[(Math.random() * a.length) | 0]
+  let y = x
+  while (y === x) y = a[(Math.random() * a.length) | 0]
+  choose([x, y])
+}
+const custom = ref(false), ca = ref('Am'), cb = ref('Em')
+function applyCustom() { if (ca.value !== cb.value) { choose([ca.value, cb.value]); custom.value = false } }
 onBeforeUnmount(stop)
 </script>
 <template>
   <section class="view">
     <div class="body scroll">
       <div class="appbar"><button class="ib tap" aria-label="Назад" @click="router.back()"><Icon name="back" /></button><div class="t"><h1>{{ pair[0] }} ↔ {{ pair[1] }}</h1><div>Смен за минуту · рекорд <b>{{ p.best[key] || 0 }}</b></div></div></div>
-      <div class="chips"><button v-for="pr in PAIRS" :key="pr.join()" class="chip tap" :class="{ on: pr.join() === pair.join() }" @click="choose(pr)">{{ pr.join(' ↔ ') }}</button></div>
+      <div class="chips"><button v-for="pr in PAIRS" :key="pr.join()" class="chip tap" :class="{ on: pr.join() === pair.join() }" @click="choose(pr)">{{ pr.join(' ↔ ') }}</button><button class="chip tap" @click="randomPair">Случайная</button><button class="chip tap" :class="{ on: custom }" :aria-pressed="custom" @click="custom = !custom">Своя пара</button></div>
+      <div v-if="custom" class="box custom-pair">
+        <select v-model="ca" class="inp" aria-label="Первый аккорд"><option v-for="c in ALL" :key="c" :value="c">{{ c }}</option></select>
+        <span class="arrow">⇄</span>
+        <select v-model="cb" class="inp" aria-label="Второй аккорд"><option v-for="c in ALL" :key="c" :value="c">{{ c }}</option></select>
+        <button class="pb go tap" :disabled="ca === cb" @click="applyCustom">Готово</button>
+      </div>
       <div class="tr-pair"><ChordDiagram :name="pair[0]" :class="{ on: n % 2 === 0 }" :h="p.settings.h" /><span class="arrow">⇄</span><ChordDiagram :name="pair[1]" :class="{ on: n % 2 === 1 }" :h="p.settings.h" /></div>
       <div class="timer" :class="{ low: run && left <= 10 }">{{ left }}</div>
       <div class="tr-n"><b ref="nEl">{{ n }}</b> смен</div>
