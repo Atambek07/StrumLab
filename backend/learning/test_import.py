@@ -34,7 +34,7 @@ def test_export_restore_roundtrip(client):
     client.post("/api/my/import/", {"chordpro": BATCH}, format="json")
     client.post("/api/my/songs/", {"song_id": Song.objects.get(title="Кукушка").id, "status": "know", "notes": "капо 2"}, format="json")
     client.put("/api/my/chords/", {"chords": ["Am", "G"]}, format="json")
-    client.patch("/api/my/progress/", {"road": ["tune"], "best": {"Am-Em": 31}}, format="json")
+    client.patch("/api/my/progress/", {"road": ["tune"], "best": {"Am-Em": 31}, "practice": {"2026-12-17": 600}, "trainer_log": [["2026-12-17", "Am-Em", 31]]}, format="json")
     dump = client.get("/api/my/export/").data
 
     other = APIClient()
@@ -46,9 +46,19 @@ def test_export_restore_roundtrip(client):
     assert set(other.get("/api/my/chords/").data["chords"]) == {"Am", "G"}
     p = other.get("/api/my/progress/").data
     assert p["road"] == ["tune"] and p["best"] == {"Am-Em": 31}
+    assert p["practice"] == {"2026-12-17": 600} and p["trainer_log"] == [["2026-12-17", "Am-Em", 31]]
 
 
 def test_import_rejects_garbage(client):
     assert client.post("/api/my/import/", {"export": {"format": "other"}}, format="json").status_code == 400
     assert client.post("/api/my/import/", {"chordpro": ""}, format="json").status_code == 400
     assert APIClient().post("/api/my/import/", {"chordpro": BATCH}, format="json").status_code == 403
+
+
+def test_progress_practice_and_trainer_log(client):
+    ok = {"practice": {"2026-12-17": 900}, "trainer_log": [["2026-12-17", "Am-Em", 31]]}
+    assert client.patch("/api/my/progress/", ok, format="json").status_code == 200
+    data = client.get("/api/my/progress/").data
+    assert data["practice"] == {"2026-12-17": 900} and data["trainer_log"] == [["2026-12-17", "Am-Em", 31]]
+    for bad in ({"practice": {"вчера": 10}}, {"practice": {"2026-12-17": -5}}, {"trainer_log": [["2026-12-17", "Am-Em"]]}, {"trainer_log": "много"}):
+        assert client.patch("/api/my/progress/", bad, format="json").status_code == 400, bad

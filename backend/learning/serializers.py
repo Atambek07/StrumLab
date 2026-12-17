@@ -1,9 +1,14 @@
+import re
+
 from rest_framework import serializers
 
 from songs.models import Song
 from songs.serializers import SongListSerializer
 
 from .models import Progress, UserSong
+
+
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class UserSongSerializer(serializers.ModelSerializer):
@@ -35,7 +40,7 @@ class UserSongSerializer(serializers.ModelSerializer):
 class ProgressSerializer(serializers.ModelSerializer):
     class Meta:
         model = Progress
-        fields = ["road", "lessons", "best", "streak_days", "last_active", "settings", "updated_at"]
+        fields = ["road", "lessons", "best", "practice", "trainer_log", "streak_days", "last_active", "settings", "updated_at"]
         read_only_fields = ["streak_days", "last_active", "updated_at"]
 
     def validate_road(self, v):
@@ -44,6 +49,19 @@ class ProgressSerializer(serializers.ModelSerializer):
         return v
 
     validate_lessons = validate_road
+
+    def validate_practice(self, v):
+        if not isinstance(v, dict) or len(v) > 800 or not all(
+                isinstance(d, str) and DATE.match(d) and isinstance(s, int) and 0 <= s <= 86400 for d, s in v.items()):
+            raise serializers.ValidationError("Занятия: дата ГГГГ-ММ-ДД → секунды за день")
+        return v
+
+    def validate_trainer_log(self, v):
+        if not isinstance(v, list) or len(v) > 2000 or not all(
+                isinstance(r, list) and len(r) == 3 and isinstance(r[0], str) and DATE.match(r[0]) and isinstance(r[1], str)
+                and len(r[1]) <= 20 and isinstance(r[2], int) and 0 <= r[2] <= 500 for r in v):
+            raise serializers.ValidationError("Журнал: [дата, пара, смен]")
+        return v
 
     def validate_best(self, v):
         if not isinstance(v, dict) or len(v) > 100 or not all(isinstance(n, int) and 0 <= n <= 500 for n in v.values()):
