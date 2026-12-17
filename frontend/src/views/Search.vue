@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
@@ -52,7 +53,7 @@ async function add(s) {
         <button v-for="[k, label, tone] in CHIPS" :key="k" class="chip tap" :class="[tone, { on: f[k] }]" :aria-pressed="f[k]" @click="f[k] = !f[k]">{{ label }}</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">{{ head }}</b><span class="count">{{ loading ? 'ищу…' : `${res.length} ${word(res.length)}` }}</span></div>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :error="error" :retry="run" />
       <div class="list">
         <div v-for="s in res" :key="s.id" class="card tap" role="link" tabindex="0" @click="router.push(`/song/${s.id}`)" @keydown.enter="router.push(`/song/${s.id}`)">
           <SongCard :song="s" :highlight="q.trim()" />

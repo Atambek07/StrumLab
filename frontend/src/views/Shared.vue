@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChordDiagram from '../components/ChordDiagram.vue'
@@ -16,8 +17,13 @@ import { useProgress } from '../stores/progress'
 const route = useRoute(), router = useRouter(), auth = useAuth(), lib = useLibrary(), p = useProgress()
 const token = route.params.token
 const s = ref(null), strum = ref(null), error = ref(''), busy = ref(false)
-api(`share/${token}/`).then(async (d) => { s.value = d; if (d.strum) strum.value = (await getStrums()).find((x) => x.slug === d.strum) || null })
-  .catch((e) => (error.value = e.message))
+const loading = ref(true)
+const load = () => {
+  error.value = ''; loading.value = true
+  api(`share/${token}/`).then(async (d) => { s.value = d; if (d.strum) strum.value = (await getStrums().catch(() => [])).find((x) => x.slug === d.strum) || null })
+    .catch((e) => (error.value = e.message)).finally(() => (loading.value = false))
+}
+load()
 const chords = computed(() => s.value?.chords || [])
 async function copy() {
   if (!auth.user) return router.push('/login')
@@ -32,7 +38,7 @@ async function copy() {
   <section class="view">
     <div class="body scroll">
       <div class="appbar"><router-link to="/" class="ib tap" aria-label="На главную"><Icon name="songs" /></router-link><div class="t"><h1>{{ s?.title || 'StrumLab' }}</h1><div>{{ s?.artist || 'гитарный песенник' }}</div></div></div>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :loading="loading" :error="error" :retry="error.includes('не найдена') ? null : load" />
       <template v-if="s">
         <div class="meta">
           <div><small>Тон</small><b class="c">{{ s.key || '—' }}</b></div><div><small>Капо</small><b>{{ s.capo }}</b></div>

@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
@@ -9,10 +10,11 @@ const route = useRoute(), router = useRouter(), lib = useLibrary()
 const id = +route.params.id
 const error = ref(''), picking = ref(false)
 const set = computed(() => lib.sets.find((x) => x.id === id))
-if (!lib.setsLoaded) lib.loadSets().catch((e) => (error.value = e.message))
 const name = ref('')
 const syncName = () => { if (set.value && !name.value) name.value = set.value.name }
 syncName()
+const load = () => { error.value = ''; lib.loadSets().then(syncName).catch((e) => (error.value = e.message)) }
+if (!lib.setsLoaded) load()
 
 async function save(patch) { try { await lib.saveSet(id, patch) } catch (e) { toast(e.message) } }
 const rename = () => { syncName(); if (name.value.trim() && name.value.trim() !== set.value.name) save({ name: name.value.trim() }) }
@@ -34,7 +36,8 @@ function play() {
       <div class="appbar"><button class="ib tap" aria-label="Назад" @click="router.back()"><Icon name="back" /></button>
         <input v-if="set" v-model="name" class="title-inp" aria-label="Название сет-листа" @focus="syncName" @blur="rename" @keydown.enter="$event.target.blur()" />
         <h1 v-else>…</h1></div>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :loading="!lib.setsLoaded && !error" :error="error" :retry="load" />
+      <div v-if="lib.setsLoaded && !set" class="empty"><b>Сет-лист не найден</b>Его удалили или ссылка неверная</div>
       <template v-if="set">
         <div class="list-plain">
           <div v-for="(s, i) in set.songs" :key="s.id" class="lrow set-row">

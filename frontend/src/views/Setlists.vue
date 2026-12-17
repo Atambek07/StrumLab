@@ -1,4 +1,5 @@
 <script setup>
+import StateBox from '../components/StateBox.vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
@@ -6,7 +7,8 @@ import { useLibrary } from '../stores/library'
 
 const router = useRouter(), lib = useLibrary()
 const error = ref(''), name = ref(''), adding = ref(false)
-lib.loadSets().catch((e) => (error.value = e.message))
+const load = () => { error.value = ''; lib.loadSets().catch((e) => (error.value = e.message)) }
+load()
 async function create() {
   if (!name.value.trim()) return
   try { const s = await lib.createSet(name.value.trim()); name.value = ''; adding.value = false; router.push(`/set/${s.id}`) } catch (e) { error.value = e.message }
@@ -18,7 +20,7 @@ const word = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'песня' : n % 10 >= 2
     <div class="body">
       <div class="appbar"><button class="ib tap" aria-label="Назад" @click="router.back()"><Icon name="back" /></button><h1>Сет-листы</h1></div>
       <p class="prose">Песни подряд для посиделок: открываешь сет и играешь одну за другой.</p>
-      <div v-if="error" class="err-box">{{ error }}</div>
+      <StateBox :loading="!lib.setsLoaded && !error" :error="error" :retry="load" />
       <form v-if="adding" class="box new-set" @submit.prevent="create">
         <input v-model="name" class="inp" placeholder="Например, Костёр в субботу" aria-label="Название сет-листа" autofocus />
         <button class="pb go tap" type="submit" :disabled="!name.trim()">Создать</button>
