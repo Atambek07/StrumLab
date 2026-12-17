@@ -5,6 +5,7 @@ import IconSprite from './components/IconSprite.vue'
 import Icon from './components/Icon.vue'
 import { transition } from './router'
 import { toast, toastState } from './lib/toast'
+import { setVoicings } from './lib/chords'
 import { useProgress } from './stores/progress'
 
 const route = useRoute()
@@ -12,6 +13,7 @@ const p = useProgress()
 const TABS = [['songs', '/', 'songs', 'Песни'], ['search', '/search', 'search', 'Поиск'], ['study', '/study', 'study', 'Учёба'], ['path', '/path', 'path', 'Путь']]
 
 watchEffect(() => {
+  setVoicings(p.settings.voicings)
   document.documentElement.dataset.theme = p.settings.theme
   document.documentElement.style.setProperty('--lyr', p.settings.font + 'px')
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', p.settings.theme === 'light' ? '#faf6f0' : '#14100d')

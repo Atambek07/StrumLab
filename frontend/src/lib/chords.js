@@ -30,7 +30,14 @@ export function transpose(c, k) {
 }
 export const substitute = (c) => SUBS[normalize(c)] || normalize(c)
 export const isBarre = (c) => !OPEN[normalize(c).split('/')[0]]
-export const shapeOf = (c) => OPEN[c] || BARRE[c] || OPEN[normalize(c).split('/')[0]] || BARRE[normalize(c).split('/')[0]] || null
+// Варианты аппликатур; первый — основной. Выбор пользователя приходит через setVoicings (настройки).
+export const VOICINGS = {
+  G: ['320003', '320033', 'xx0003'], C: ['x32010', 'x32013', 'x35553'], Am: ['x02210', '577555'], Em: ['022000', 'x79987'],
+  A: ['x02220', '577655'], E: ['022100', 'x79997'], D: ['xx0232', 'x57775'], F: ['133211', 'xx3211'], Bm: ['x24432', 'xx4432'],
+}
+let chosen = {}
+export const setVoicings = (map) => { chosen = map || {} }
+export const shapeOf = (c) => chosen[c] || OPEN[c] || BARRE[c] || OPEN[normalize(c).split('/')[0]] || BARRE[normalize(c).split('/')[0]] || null
 export const showName = (c, h) => (h ? c.replace(/^B(?!b)/, 'H') : c)
 
 export function chordsIn(text) {

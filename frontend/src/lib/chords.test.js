@@ -30,7 +30,15 @@ describe('chords', () => {
   })
 })
 
-import { timeline } from './chords'
+import { timeline, setVoicings, shapeOf } from './chords'
+describe('voicings', () => {
+  it('выбранная аппликатура заменяет основную', () => {
+    expect(shapeOf('G')).toBe('320003')
+    setVoicings({ G: '320033' })
+    expect(shapeOf('G')).toBe('320033')
+    setVoicings({})
+  })
+})
 describe('timeline', () => {
   it('один шаг на каждый аккорд, подписи и пустые строки пропускает', () => {
     const t = timeline(parseChordPro('# Куплет\n[Am]раз [G]два\n\nбез аккордов\n[C]три'))
