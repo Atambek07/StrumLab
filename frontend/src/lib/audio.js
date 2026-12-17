@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { shapeOf } from './chords'
 
 // Web Audio стартует только после нажатия пользователя (iPhone): вызывать из обработчиков клика.
@@ -91,7 +92,7 @@ function clickAt(t, acc) {
 // Бой по восьмым: звук планируется вперёд (точно), подсветка доли догоняет через setTimeout.
 export function createBeat() {
   let timer = 0
-  const state = { on: false }
+  const state = reactive({ on: false }) // реактивно: кнопки «играть/пауза» обновляются сами
   function start(get) {
     stop()
     if (!ctx()) return false

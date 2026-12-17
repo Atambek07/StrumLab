@@ -413,3 +413,6 @@ a{color:inherit;text-decoration:none}
 .stars button.on{color:var(--accent)}
 .mine-actions{display:flex;gap:8px;flex-wrap:wrap}
 .mine-actions .ghost-btn{display:inline-flex;align-items:center}
+.tempo-mini{display:inline-flex;align-items:center;gap:2px}.tempo-mini>button:not(.pb){width:32px;height:48px;font-size:20px;color:var(--mute)}
+.tabbar-enter-active,.tabbar-leave-active{transition:transform .34s var(--ease)}.tabbar-enter-from,.tabbar-leave-to{transform:translateY(110%)}
+.tempo-mini .pb{white-space:nowrap}

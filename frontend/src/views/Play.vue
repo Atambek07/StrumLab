@@ -13,6 +13,9 @@ const song = ref(null), strum = ref(null), error = ref('')
 const shift = +route.query.shift || 0, capo = route.query.capo ?? ''
 const speed = ref(1.2), running = ref(true), wake = ref(null), wakeOk = ref(false)
 const lyr = ref(null), beat = createBeat(), dot = ref(-1)
+const strumOn = ref(false), metroOn = ref(false), bpm = ref(null)
+const tempo = computed(() => bpm.value ?? (song.value?.bpm || strum.value?.default_bpm || 80))
+const setTempo = (d) => (bpm.value = Math.max(40, Math.min(160, tempo.value + d)))
 const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
 let raf = 0, last = 0
 
@@ -35,11 +38,16 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => { cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.() })
 const fontStep = () => p.setSetting('font', p.settings.font >= 22 ? 16 : p.settings.font + 3)
-function toggleBeat() {
-  if (beat.state.on) { beat.stop(); dot.value = -1; return }
-  if (!strum.value) return
-  beat.start(() => ({ pattern: strum.value.steps, bpm: song.value.bpm || strum.value.default_bpm, chords: song.value.chords.slice(0, 4).map(map), onStep: (i) => (dot.value = i) }))
+// Один движок на бой и метроном: два ритма не накладываются, темп общий.
+function syncBeat() {
+  if (!strumOn.value && !metroOn.value) { beat.stop(); dot.value = -1; return }
+  if (beat.state.on) return // get() читается на каждом шаге — новые флаги подхватятся сами
+  const rest = () => '-'.repeat(strum.value?.meter === '3/4' ? 6 : 8)
+  beat.start(() => ({ pattern: strumOn.value && strum.value ? strum.value.steps : rest(), bpm: tempo.value, metronome: metroOn.value,
+    chords: song.value.chords.slice(0, 4).map(map), onStep: (i) => (dot.value = strumOn.value ? i : -1) }))
 }
+const toggleBeat = () => { strumOn.value = !strumOn.value; syncBeat() }
+const toggleMetro = () => { metroOn.value = !metroOn.value; syncBeat() }
 const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
 </script>
 
@@ -58,8 +66,8 @@ const sub = computed(() => song.value && `${showName(transpose(song.value.key ||
         <b style="font:700 14px var(--f-chord);width:40px;text-align:right">{{ speed.toFixed(1) }}×</b></div>
       <div class="r">
         <button class="pb tap" aria-label="Размер шрифта" @click="fontStep">Aa</button>
-        <button v-if="strum" class="pb tap" :class="{ on: beat.state.on }" aria-label="Бой" @click="toggleBeat"><Icon name="strum" /><span class="beatdots"><i v-for="i in strum.steps.length" :key="i" :class="{ on: i - 1 === dot }" /></span></button>
-        <span class="pb" style="background:none">♩ {{ song?.bpm || strum?.default_bpm || '—' }}</span>
+        <button v-if="strum" class="pb tap" :class="{ on: strumOn }" :aria-pressed="strumOn" aria-label="Бой" @click="toggleBeat"><Icon name="strum" /><span class="beatdots"><i v-for="i in strum.steps.length" :key="i" :class="{ on: i - 1 === dot }" /></span></button>
+        <span class="tempo-mini"><button class="tap" aria-label="Медленнее" @click="setTempo(-5)">−</button><button class="pb tap" :class="{ on: metroOn }" :aria-pressed="metroOn" aria-label="Метроном" @click="toggleMetro">♩ {{ tempo }}</button><button class="tap" aria-label="Быстрее" @click="setTempo(5)">+</button></span>
         <button class="pb go tap" style="margin-left:auto" :aria-label="running ? 'Пауза' : 'Продолжить'" @click="running = !running"><Icon :name="running ? 'pause' : 'play'" /></button>
       </div>
     </div>
