@@ -20,6 +20,20 @@ export const useLibrary = defineStore('library', {
       if (i >= 0) this.my.splice(i, 1, row); else this.my.unshift(row)
       return row
     },
+    async update(entryId, patch) {
+      const row = await api(`my/songs/${entryId}/`, { method: 'PATCH', body: patch })
+      const i = this.my.findIndex((m) => m.id === row.id)
+      if (i >= 0) this.my.splice(i, 1, row)
+      return row
+    },
+    async remove(entryId) {
+      await api(`my/songs/${entryId}/`, { method: 'DELETE' })
+      this.my = this.my.filter((m) => m.id !== entryId)
+    },
+    async deleteOwn(songId) {
+      await api(`songs/${songId}/`, { method: 'DELETE' })
+      this.my = this.my.filter((m) => m.song.id !== songId)
+    },
     async createOwn(payload) {
       const song = await api('songs/', { method: 'POST', body: payload })
       await this.load()
