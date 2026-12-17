@@ -68,3 +68,12 @@ Am    Dm
 def test_split_songs_plain_text_is_one_untitled_song():
     [s] = split_songs("\nAm  G\nпросто текст")
     assert s["title"] == "" and s["chords"] == ["Am", "G"]
+
+
+from songs.chordpro import strip_lyrics  # noqa: E402
+
+
+def test_strip_lyrics_keeps_only_chords_and_parts():
+    text = "# Куплет\n[Am]Вечер [Dm]на горы\nслова без аккордов\n\n# Припев\n[C]Ала-[G]Тоо"
+    assert strip_lyrics(text) == "# Куплет\n[Am] [Dm]\n\n# Припев\n[C] [G]"
+    assert "Вечер" not in strip_lyrics(text) and "слова" not in strip_lyrics(text)
