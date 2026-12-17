@@ -36,10 +36,11 @@ cd frontend && npm test
 |---|---|---|
 | GET | `/api/songs/?q=&popular=1&no_barre=1&my_chords=1&lang=ky&level=easy&own=1` | каталог + свои песни |
 | GET/POST/PATCH/DELETE | `/api/songs/{id}/` | песня; `raw` — текст с сайта, разберётся сам |
-| GET/POST/PATCH | `/api/my/songs/` | статусы «хочу / учу / умею», тон, капо |
+| GET/POST/PATCH/DELETE | `/api/my/songs/` | статусы «хочу / учу / умею», тон, капо, заметки, своя сложность, «проверено», последнее открытие |
 | GET/PUT | `/api/my/chords/` | аккорды «умею» |
 | GET/PATCH | `/api/my/progress/` | дорога, уроки, рекорды, серия дней, настройки |
 | GET | `/api/my/export/` | резервная копия одним файлом |
+| POST | `/api/my/import/` | `{chordpro, dry_run, language, status}` — песни пачкой (`{title: …}` разделяет); `{export}` — восстановление из копии |
 | GET | `/api/chords/`, `/api/strums/`, `/api/substitutions/` | справочники |
 | POST | `/api/auth/login/`, `register/`, `logout/`; GET `me/` | вход |
 

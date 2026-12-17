@@ -401,3 +401,15 @@ a{color:inherit;text-decoration:none}
 .list>.card,.list>.pc,.list>.lrow{animation:rise .36s var(--ease) backwards}
 .cgrid>button .cd{width:auto}.cgrid .cd.known{position:relative}.cgrid .cd.known::after{content:"✓";position:absolute;top:4px;right:6px;width:16px;height:16px;border-radius:50%;background:var(--ok);color:#0d1a12;font:700 10px/16px var(--f-ui);text-align:center;animation:pop .34s var(--spring)}.cgrid .cd.barre figcaption{color:var(--warn)}.cgrid .cd svg{width:56px}
 .lbtn i .ic{width:16px;height:16px}.lbtn i svg[class=ic]{fill:none}.lbtn i use[href="#i-play"]{fill:currentColor;stroke:none}
+/* страница песни: «Моё» */
+.song-scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+.song-scroll>*{flex-shrink:0}
+.mine{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r);background:var(--surface)}
+.mine .sec-h{margin:0}
+.mine textarea.notes{min-height:84px;resize:vertical;font:15px/1.45 var(--f-ui);white-space:pre-wrap;outline:none;background:var(--bg)}
+.it-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
+.stars{display:flex;gap:4px}
+.stars button{width:36px;height:36px;border-radius:10px;font-size:16px;color:var(--line);background:var(--bg);border:1.5px solid var(--line);transition:color .2s,transform .2s var(--spring)}
+.stars button.on{color:var(--accent)}
+.mine-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mine-actions .ghost-btn{display:inline-flex;align-items:center}

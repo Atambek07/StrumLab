@@ -12,13 +12,19 @@ class UserSongSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserSong
-        fields = ["id", "song", "song_id", "status", "transpose", "capo", "notes", "updated_at"]
+        fields = ["id", "song", "song_id", "status", "transpose", "capo", "notes", "difficulty", "chords_verified",
+                  "strum_verified", "last_opened", "updated_at"]
 
     def validate_song_id(self, song):
         user = self.context["request"].user
         if song.owner_id not in (None, user.id):
             raise serializers.ValidationError("Нет такой песни")
         return song
+
+    def validate_difficulty(self, v):
+        if v is not None and not 1 <= v <= 5:
+            raise serializers.ValidationError("Оценка от 1 до 5")
+        return v
 
     def validate_transpose(self, v):
         if not -11 <= v <= 11:

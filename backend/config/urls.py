@@ -22,6 +22,7 @@ api = [
     path("my/chords/", lv.KnownChordsView.as_view()),
     path("my/progress/", lv.ProgressView.as_view()),
     path("my/export/", lv.ExportView.as_view()),
+    path("my/import/", lv.ImportView.as_view()),
 ]
 
 urlpatterns = [

@@ -16,6 +16,10 @@ class UserSong(models.Model):
     transpose = models.SmallIntegerField(default=0)
     capo = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Пусто — как в песне")
     notes = models.TextField(blank=True)
+    difficulty = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Своя оценка 1–5")
+    chords_verified = models.BooleanField(default=False)
+    strum_verified = models.BooleanField(default=False)
+    last_opened = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
