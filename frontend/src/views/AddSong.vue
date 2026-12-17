@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../lib/api'
 import { forgetSong, getSong, getStrums } from '../lib/cache'
 import { chordsIn, isBarre, substitute, toChordPro } from '../lib/chords'
+import { fetchSong } from '../lib/fromsite'
 import { toast } from '../lib/toast'
 import { useLibrary } from '../stores/library'
 
@@ -12,7 +13,18 @@ const route = useRoute(), router = useRouter(), lib = useLibrary()
 const editId = route.params.id ? +route.params.id : null
 const raw = ref(''), title = ref(''), artist = ref(''), capo = ref(0), bpm = ref(''), strum = ref(''), lang = ref('ky'), source = ref(''), strumSource = ref('suggested')
 const strums = ref([]), saving = ref(false), error = ref(''), loading = ref(!!editId)
-const ta = ref(null), titleEl = ref(null)
+const ta = ref(null), titleEl = ref(null), link = ref(''), fetching = ref(false)
+
+async function loadLink() {
+  if (!link.value.trim() || fetching.value) return
+  fetching.value = true; error.value = ''
+  try {
+    const s = await fetchSong(link.value)
+    raw.value = s.text; title.value = s.title || title.value; artist.value = s.artist || artist.value; source.value = s.source_url
+    lang.value = /[ңөү]/i.test(s.text) ? 'ky' : /[а-яё]/i.test(s.text) ? 'ru' : /[a-z]/i.test(s.text) ? 'en' : lang.value
+    toast('Песня загружена: проверь и сохрани')
+  } catch (e) { error.value = e.message } finally { fetching.value = false }
+}
 
 onMounted(async () => {
   try { strums.value = await getStrums() } catch (e) { console.warn('Бои не загрузились', e) }
@@ -59,6 +71,9 @@ async function remove() {
       <div class="body">
         <div class="appbar"><button class="txt-btn tap" style="color:var(--mute)" @click="router.back()">Отмена</button><div class="t" style="text-align:center"><h1 style="font-size:16px">{{ editId ? 'Изменить песню' : 'Новая песня' }}</h1></div><button class="txt-btn tap" :disabled="saving || loading" @click="save">{{ saving ? '…' : 'Сохранить' }}</button></div>
         <div v-if="error" class="err-box">{{ error }}</div>
+        <div v-if="!editId" class="fld"><label for="link">Ссылка на песню с amdm.ru или mychords.net</label>
+          <div style="display:flex;gap:8px"><input id="link" v-model="link" class="inp" inputmode="url" placeholder="https://amdm.ru/akkordi/…" style="flex:1;min-width:0" @keydown.enter="loadLink" />
+          <button class="ghost-btn tap" :disabled="fetching || !link.trim()" @click="loadLink">{{ fetching ? 'Гружу…' : 'Загрузить' }}</button></div></div>
         <div class="fld"><label for="raw">{{ editId ? 'Текст с аккордами' : 'Вставь текст с аккордами' }}</label><textarea id="raw" ref="ta" v-model="raw" class="inp" spellcheck="false" placeholder="Скопируй с сайта аккордов и вставь сюда. Аккорды над словами или [Am] в строке." /></div>
         <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
           <div class="ok-line" :style="{ color: chords.length ? 'var(--ok)' : 'var(--mute)' }">{{ chords.length ? `✓ Понял ${chords.length} ${chords.length < 5 ? 'аккорда' : 'аккордов'} · ${barre.length ? 'баре: ' + barre.join(', ') : 'без баре'}` : 'Жду текст' }}</div>
