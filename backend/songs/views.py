@@ -1,11 +1,14 @@
 from django.db.models import Q
-from rest_framework import permissions, viewsets
+from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.exceptions import PermissionDenied
 
 from learning.models import UserChord, UserSong
 
 from . import chordpro
-from .models import Chord, ChordSubstitution, Song, StrumPattern, search_text
+from .models import Chord, ChordSubstitution, ShareLink, Song, StrumPattern, search_text
 from .serializers import ChordSerializer, SongDetailSerializer, SongListSerializer, StrumSerializer, SubstitutionSerializer
 
 
@@ -76,7 +79,48 @@ class SongViewSet(viewsets.ModelViewSet):
         # Свою песню сразу кладём в «Хочу выучить», чтобы она появилась в «Моих песнях».
         UserSong.objects.get_or_create(user=self.request.user, song=song)
 
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
+    def share(self, request, pk=None):
+        link, _ = ShareLink.objects.get_or_create(song=self.get_object(), created_by=request.user)
+        return Response({"token": link.token})
+
     def perform_destroy(self, instance):
         if instance.owner_id != self.request.user.id:
             raise PermissionDenied("Песню из каталога удалить нельзя")
         instance.delete()
+
+
+def shared_payload(song):
+    return {"title": song.title, "artist": song.artist, "key": song.key, "capo": song.capo, "bpm": song.bpm,
+            "strum": song.strum.slug if song.strum else None, "chords": song.chords, "difficulty": song.difficulty,
+            "language": song.language, "text": chordpro.strip_lyrics(song.text)}
+
+
+class SharedSongView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, token):
+        link = ShareLink.objects.select_related("song", "song__strum").filter(token=token).first()
+        if not link:
+            return Response({"detail": "Ссылка не найдена или песню удалили"}, status=status.HTTP_404_NOT_FOUND)
+        return Response(shared_payload(link.song))
+
+
+class CopySharedView(APIView):
+    """«Добавить себе»: своя копия только с аккордами, сразу в «Хочу выучить»."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, token):
+        from learning.models import UserSong
+
+        link = ShareLink.objects.select_related("song", "song__strum").filter(token=token).first()
+        if not link:
+            return Response({"detail": "Ссылка не найдена или песню удалили"}, status=status.HTTP_404_NOT_FOUND)
+        src = link.song
+        song = Song.objects.filter(owner=request.user, title=src.title, artist=src.artist).first()
+        created = song is None
+        if created:
+            song = Song.objects.create(owner=request.user, title=src.title, artist=src.artist, key=src.key, capo=src.capo, bpm=src.bpm,
+                                       strum=src.strum, language=src.language, text=chordpro.strip_lyrics(src.text))
+        UserSong.objects.get_or_create(user=request.user, song=song)
+        return Response({"id": song.id}, status=201 if created else 200)
