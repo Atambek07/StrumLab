@@ -6,9 +6,11 @@ import LyricsView from '../components/LyricsView.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
 import { parseChordPro, showName, substitute, timeline, transpose } from '../lib/chords'
+import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
+usePractice()
 const song = ref(null), strum = ref(null), error = ref('')
 const shift = +route.query.shift || 0, capo = route.query.capo ?? ''
 const speed = ref(p.settings.speeds?.[route.params.id] ?? 1.2), running = ref(true)

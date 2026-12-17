@@ -42,6 +42,8 @@ class Progress(models.Model):
     lessons = models.JSONField(default=list, blank=True)
     best = models.JSONField(default=dict, blank=True)
     streak_days = models.PositiveIntegerField(default=0)
+    practice = models.JSONField(default=dict, blank=True, help_text="Секунды занятий по дням: {\"2026-12-17\": 900}")
+    trainer_log = models.JSONField(default=list, blank=True, help_text="Результаты тренажёра: [[дата, пара, смен]]")
     last_active = models.DateField(null=True, blank=True)
     settings = models.JSONField(default=dict, blank=True, help_text="Тема, размер шрифта, нотация H/B, замены")
     updated_at = models.DateTimeField(auto_now=True)

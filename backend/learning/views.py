@@ -17,7 +17,7 @@ from songs.models import Chord, Song
 from songs.serializers import SongDetailSerializer
 
 from .models import Progress, UserChord, UserSong
-from .serializers import ProgressSerializer, UserSongSerializer
+from .serializers import DATE, ProgressSerializer, UserSongSerializer
 
 
 def user_payload(user):
@@ -231,5 +231,11 @@ class ImportView(APIView):
         for k, v in (prog.get("best") or {}).items():
             if isinstance(v, int):
                 p.best[k] = max(v, p.best.get(k, 0))
+        for d, sec in (prog.get("practice") or {}).items():
+            if isinstance(sec, int) and DATE.match(str(d)):
+                p.practice[d] = max(sec, p.practice.get(d, 0))
+        log = {tuple(r) for r in p.trainer_log}
+        log |= {tuple(r) for r in prog.get("trainer_log") or [] if isinstance(r, list) and len(r) == 3}
+        p.trainer_log = sorted(list(r) for r in log)[-2000:]
         p.save()
         return Response({"created": created, "statuses": statuses, "known_chords": len(names)}, status=201 if created else 200)
