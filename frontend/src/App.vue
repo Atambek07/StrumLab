@@ -39,6 +39,9 @@ watch(() => weekSeconds(p.practice), (n, o) => {
   const g = (p.settings.weekGoal || 60) * 60
   if (settled && o < g && n >= g) once('goal.' + weekDays()[0], `Цель недели выполнена: ${p.settings.weekGoal || 60} мин!`)
 })
+const online = ref(navigator.onLine)
+window.addEventListener('online', () => { online.value = true; toast('Интернет снова есть') })
+window.addEventListener('offline', () => (online.value = false))
 const toastOn = ref(false)
 let t = 0
 watch(() => toastState.id, () => { toastOn.value = false; requestAnimationFrame(() => { toastOn.value = true }); clearTimeout(t); t = setTimeout(() => (toastOn.value = false), 2200) })
@@ -46,6 +49,7 @@ watch(() => toastState.id, () => { toastOn.value = false; requestAnimationFrame(
 
 <template>
   <IconSprite />
+  <transition name="fade"><div v-if="!online" class="offline" role="status">Нет интернета — изменения не сохранятся, пока связь не вернётся</div></transition>
   <div class="stage">
     <router-view v-slot="{ Component, route: r }">
       <transition :name="transition">
