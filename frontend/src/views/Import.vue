@@ -62,7 +62,7 @@ const ok = () => (preview.value || []).filter((s) => !s.error).length
           <textarea id="batch" v-model="text" class="inp" spellcheck="false" placeholder="Каждая песня начинается со строки {title: Название}. Можно {artist: …}, {capo: 2}, {soc} … {eoc} для припева." @input="preview = null" /></div>
         <div style="display:flex;justify-content:space-between;align-items:center"><span class="prose">ChordPro или аккорды над словами</span><button class="ghost-btn tap" @click="text = SAMPLE; check()">Пример</button></div>
         <div class="grid2">
-          <div class="fld"><label for="lang">Язык</label><select id="lang" v-model="lang" class="inp"><option value="ky">Кыргызча</option><option value="ru">Русский</option><option value="en">Английский</option><option value="other">Другой</option></select></div>
+          <div class="fld"><label for="lang">Язык</label><select id="lang" v-model="lang" class="inp"><option value="ky">Кыргызча</option><option value="kk">Қазақша</option><option value="ru">Русский</option><option value="en">Английский</option><option value="other">Другой</option></select></div>
           <div class="fld"><label>Положить в</label><SegControl v-model="status" :options="[{ value: 'want', label: 'Хочу' }, { value: 'learn', label: 'Учу' }, { value: 'know', label: 'Умею' }]" label="Статус" /></div>
         </div>
         <div v-if="preview" class="list-plain">

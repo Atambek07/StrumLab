@@ -31,8 +31,10 @@ def titles(resp):
 
 def test_catalog_is_public_and_filters(seeded):
     c = APIClient()
-    assert len(titles(c.get("/api/songs/?popular=1"))) == 28  # 8 русских + 20 кыргызских
-    no_barre = titles(c.get("/api/songs/?no_barre=1"))
+    from songs.models import Song
+
+    assert c.get("/api/songs/?popular=1&limit=500").data["count"] == Song.objects.filter(owner=None).count() >= 120
+    no_barre = titles(c.get("/api/songs/?no_barre=1&limit=500"))
     assert "Кукушка" in no_barre  # F заменяется на Fmaj7
     assert "Звезда по имени Солнце" in no_barre
 
@@ -116,7 +118,7 @@ def test_export_catalog(seeded, tmp_path):
     out = tmp_path / "catalog.json"
     call_command("export_catalog", out=str(out), verbosity=0)
     data = json.loads(out.read_text(encoding="utf-8"))
-    assert len(data["strums"]) == 9 and len(data["songs"]) == 28
+    assert len(data["strums"]) == 9 and len(data["songs"]) >= 120
     assert {"title", "text", "strum", "is_popular"} <= set(data["songs"][0])
 
 
@@ -124,6 +126,17 @@ def test_kyrgyz_catalog(seeded):
     from songs.models import Song
 
     ky = Song.objects.filter(language="ky", owner=None)
-    assert ky.count() == 20
+    assert ky.count() == 47
     assert all(s.source_url.startswith("https://") and s.chords for s in ky)
-    assert titles(APIClient().get("/api/songs/?lang=ky&q=кол")) == {"Көлдүн үстү"}  # без кыргызской раскладки
+    assert titles(APIClient().get("/api/songs/?lang=ky&q=колдун")) == {"Көлдүн үстү"}  # без кыргызской раскладки
+
+
+def test_hits_catalog_by_language(seeded):
+    from songs.models import Song
+
+    counts = {lang: Song.objects.filter(language=lang, owner=None).count() for lang in ("kk", "ru", "en")}
+    assert counts["kk"] >= 15 and counts["ru"] >= 25 and counts["en"] >= 25
+    assert not Song.objects.filter(owner=None, strum=None).exists()
+    assert all(s.source_url.startswith("https://") for s in Song.objects.filter(owner=None, language__in=["kk", "en"]))
+    assert titles(APIClient().get("/api/songs/?lang=kk&q=козимнин")) == {"Көзімнің қарасы"}  # без казахской раскладки
+    assert "Wonderwall" in titles(APIClient().get("/api/songs/?lang=en&q=wonder"))

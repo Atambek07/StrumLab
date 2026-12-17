@@ -1,5 +1,10 @@
 {
   "appId": "kg.strumlab.app",
   "appName": "StrumLab",
-  "webDir": "dist-apk"
+  "webDir": "dist-apk",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }

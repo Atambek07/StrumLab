@@ -13,17 +13,18 @@ import { showName } from '../lib/chords'
 
 const router = useRouter(), auth = useAuth(), lib = useLibrary(), p = useProgress()
 const q = ref('')
-const f = ref({ popular: true, lang: false, no_barre: false, my_chords: false, easy: false })
+const f = ref({ popular: true, lang: '', no_barre: false, my_chords: false, easy: false })
 const res = ref([]), loading = ref(false), error = ref('')
-const CHIPS = [['popular', 'Популярные'], ['lang', 'Кыргызские'], ['no_barre', 'Без баре', 'ok'], ['my_chords', 'Мои аккорды'], ['easy', 'Легко']]
+const CHIPS = [['no_barre', 'Без баре', 'ok'], ['my_chords', 'Мои аккорды'], ['easy', 'Легко']]
+const LANGS = [['ky', 'Кыргызские'], ['kk', 'Казахские'], ['ru', 'Русские'], ['en', 'Английские']]
 let t = 0, seq = 0
 
 async function run() {
   const my = ++seq
-  const params = new URLSearchParams()
+  const params = new URLSearchParams({ limit: '500' })  // каталог больше страницы API (50)
   if (q.value.trim()) params.set('q', q.value.trim())
   else if (f.value.popular) params.set('popular', '1')
-  if (f.value.lang) params.set('lang', 'ky')
+  if (f.value.lang) params.set('lang', f.value.lang)
   if (f.value.no_barre) params.set('no_barre', '1')
   if (f.value.my_chords) params.set('my_chords', '1')
   if (f.value.easy) params.set('level', 'easy')
@@ -50,6 +51,8 @@ async function add(s) {
       <div class="appbar"><h1>Поиск</h1></div>
       <label class="search on"><Icon name="search" /><input v-model="q" placeholder="Название или исполнитель" autocomplete="off" aria-label="Поиск песни" /><button v-if="q" class="x tap" @click.prevent="q = ''">Очистить</button></label>
       <div class="chips">
+        <button class="chip tap" :class="{ on: f.popular }" :aria-pressed="f.popular" @click="f.popular = !f.popular">Популярные</button>
+        <button v-for="[k, label] in LANGS" :key="k" class="chip tap" :class="{ on: f.lang === k }" :aria-pressed="f.lang === k" @click="f.lang = f.lang === k ? '' : k">{{ label }}</button>
         <button v-for="[k, label, tone] in CHIPS" :key="k" class="chip tap" :class="[tone, { on: f[k] }]" :aria-pressed="f[k]" @click="f[k] = !f[k]">{{ label }}</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">{{ head }}</b><span class="count">{{ loading ? 'ищу…' : `${res.length} ${word(res.length)}` }}</span></div>

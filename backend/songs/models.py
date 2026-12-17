@@ -52,6 +52,7 @@ class StrumPattern(models.Model):
 class Song(models.Model):
     class Lang(models.TextChoices):
         KY = "ky", "Кыргызча"
+        KK = "kk", "Қазақша"
         RU = "ru", "Русский"
         EN = "en", "Английский"
         OTHER = "other", "Другой"
@@ -106,12 +107,12 @@ class Song(models.Model):
         super().save(*args, **kwargs)
 
 
-KY_FOLD = str.maketrans({"ң": "н", "ө": "о", "ү": "у", "ё": "е"})
+FOLD = str.maketrans({"ң": "н", "ө": "о", "ү": "у", "ё": "е", "ә": "а", "ғ": "г", "қ": "к", "ұ": "у", "һ": "х", "і": "и"})
 
 
 def search_text(s: str) -> str:
-    """Поиск без кыргызской раскладки: «кок» находит «Көк»."""
-    return (s or "").lower().translate(KY_FOLD)
+    """Поиск без кыргызской и казахской раскладки: «кок» находит «Көк», «козим» находит «Көзім»."""
+    return (s or "").lower().translate(FOLD)
 
 
 def new_token() -> str:

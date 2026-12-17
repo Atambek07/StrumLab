@@ -50,6 +50,8 @@ export function toChordPro(raw) {
   const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
   for (let i = 0; i < L.length; i++) {
     const l = L[i], next = L[i + 1]
+    const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
+    if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), lab[2].trim().split(/\s+/).map((c) => '[' + c + ']').join(' ')); continue }
     if (/^\s*[^\s[].{0,30}:\s*$/.test(l) && !isChordLine(l)) { out.push('# ' + l.trim().slice(0, -1)); continue }
     if (isChordLine(l) && next != null && next.trim() && !isChordLine(next)) {
       let t = next
@@ -122,7 +124,8 @@ export function difficulty(text) {
   const perLine = lines.reduce((s, l) => s + (l.match(/\[[^\]]+\]/g) || []).length, 0) / Math.max(lines.length, 1)
   return Math.min(1 + (chords.length >= 5) + (chords.length >= 7) + 2 * needsBarre(chords, true) + (perLine >= 3), 5)
 }
-export const foldSearch = (s) => (s || '').toLowerCase().replace(/ң/g, 'н').replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е')
+const FOLD = { ң: 'н', ө: 'о', ү: 'у', ё: 'е', ә: 'а', ғ: 'г', қ: 'к', ұ: 'у', һ: 'х', і: 'и' }
+export const foldSearch = (s) => (s || '').toLowerCase().replace(/[ңөүёәғқұһі]/g, (c) => FOLD[c])
 
 const META = { title: 'title', t: 'title', artist: 'artist', subtitle: 'artist', st: 'artist', key: 'key', capo: 'capo', tempo: 'bpm' }
 const SECTION = { start_of_chorus: 'Припев', soc: 'Припев', start_of_verse: 'Куплет', sov: 'Куплет', start_of_bridge: 'Бридж', sob: 'Бридж', start_of_tab: 'Табулатура', sot: 'Табулатура' }
