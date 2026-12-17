@@ -38,6 +38,9 @@ cd frontend && npm test
 | GET/POST/PATCH/DELETE | `/api/songs/{id}/` | песня; `raw` — текст с сайта, разберётся сам |
 | GET/POST/PATCH/DELETE | `/api/my/songs/` | статусы «хочу / учу / умею», тон, капо, заметки, своя сложность, «проверено», последнее открытие |
 | GET/PUT | `/api/my/chords/` | аккорды «умею» |
+| GET/POST/PATCH/DELETE | `/api/my/setlists/` | сет-листы: название и порядок песен (`song_ids`) |
+| POST | `/api/songs/{id}/share/` | ссылка «поделиться» (токен) |
+| GET / POST | `/api/share/{token}/`, `/api/share/{token}/copy/` | песня по ссылке без входа — только аккорды и бой; «добавить себе» |
 | GET/PATCH | `/api/my/progress/` | дорога, уроки, рекорды, журнал тренажёра, минуты занятий по дням, серия дней, настройки |
 | GET | `/api/my/export/` | резервная копия одним файлом |
 | POST | `/api/my/import/` | `{chordpro, dry_run, language, status}` — песни пачкой (`{title: …}` разделяет); `{export}` — восстановление из копии |
