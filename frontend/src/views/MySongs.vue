@@ -24,7 +24,7 @@ const EMPTY = { learn: 'Ничего не учишь. Отметь песню «
 <template>
   <section class="view tabbed">
     <div class="body">
-      <div class="appbar"><h1>Мои песни</h1><router-link to="/settings" class="ib fill tap" aria-label="Настройки"><svg><use href="#i-gear" /></svg></router-link></div>
+      <div class="appbar"><h1>Мои песни</h1><router-link v-if="auth.user" to="/sets" class="ib fill tap" aria-label="Сет-листы"><Icon name="list" /></router-link><router-link to="/settings" class="ib fill tap" aria-label="Настройки"><svg><use href="#i-gear" /></svg></router-link></div>
       <router-link to="/search" class="search tap"><Icon name="search" />Название или исполнитель</router-link>
       <template v-if="auth.user">
         <SegControl :options="opts" :model-value="status" label="Статус" @update:model-value="pick" />
