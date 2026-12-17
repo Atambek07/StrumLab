@@ -1,8 +1,11 @@
 """Стартовые аккорды, замены, бои и популярные песни. Повторный запуск обновляет, а не дублирует."""
+import json
+from pathlib import Path
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from songs.chordpro import OPEN
+from songs.chordpro import OPEN, difficulty
 from songs.models import Chord, ChordSubstitution, Song, StrumPattern
 
 BARRE = {
@@ -35,6 +38,18 @@ POPULAR = [
 ]
 
 
+# Кыргызские песни: аккорды по частям из открытых подборов (источник у каждой), без текстов песен.
+KYRGYZ = Path(__file__).resolve().parents[2] / "data" / "kyrgyz.json"
+
+
+def chords_text(sections):
+    lines = []
+    for name, chords in sections:
+        lines.append(f"# {name}")
+        lines += [" ".join(f"[{c}]" for c in chords[i:i + 4]) for i in range(0, len(chords), 4)]
+    return "\n".join(lines)
+
+
 class Command(BaseCommand):
     help = "Заполнить справочники и каталог популярных песен"
 
@@ -55,5 +70,12 @@ class Command(BaseCommand):
             song, _ = Song.objects.update_or_create(title=title, artist=artist, owner=None, defaults=dict(
                 language=Song.Lang.RU, text=f"# Аккорды (примерный подбор)\n{line}", strum=strums[strum],
                 level=level, is_popular=True, strum_source=Song.StrumSource.SUGGESTED))
+        for s in json.loads(KYRGYZ.read_text(encoding="utf-8")):
+            text = chords_text(s["sections"])
+            d = difficulty(text)
+            Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
+                language=Song.Lang.KY, key=s["key"], text=text, strum=strums.get(s.get("strum")), is_popular=True,
+                level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
+                strum_source=Song.StrumSource.SUGGESTED))
         self.stdout.write(self.style.SUCCESS(
             f"Аккордов {Chord.objects.count()}, боёв {StrumPattern.objects.count()}, песен в каталоге {Song.objects.filter(owner=None).count()}"))

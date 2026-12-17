@@ -5,6 +5,7 @@ export const OPEN = {
   D: 'xx0232', Dm: 'xx0231', D7: 'xx0212', Dm7: 'xx0211', Dmaj7: 'xx0222', Dsus2: 'xx0230', Dsus4: 'xx0233',
   E: '022100', Em: '022000', E7: '020100', Em7: '020000', Esus4: '022200',
   G: '320003', G7: '320001', Gmaj7: '320002', Fmaj7: 'xx3210', B7: 'x21202', Bm7: 'x20202',
+  Dm7b5: 'xx0111', Ddim: 'xx0101', Ddim7: 'xx0101', Dm6: 'xx0201',
 }
 export const BARRE = {
   F: '133211', Fm: '133111', F7: '131211', 'F#': '244322', 'F#m': '244222', 'F#7': '242322', Gm: '355333',
@@ -14,7 +15,7 @@ export const BARRE = {
 const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
 const ALIAS = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', Ab: 'G#', 'A#': 'Bb', H: 'B', Cb: 'B', Fb: 'E' }
 export const SUBS = { F: 'Fmaj7', Bm: 'Bm7', B: 'B7' }
-export const CHORD_RE = /^[A-H](#|b)?(maj7|maj|m7|m|7|sus2|sus4|add9|dim|aug|6|9)*(\/[A-H](#|b)?)?$/
+export const CHORD_RE = /^[A-H](#|b)?(maj7|maj|m7|m|7|b5|sus2|sus4|add9|dim|aug|6|9)*(\/[A-H](#|b)?)?$/
 
 export function splitChord(c) {
   const m = /^([A-H])(#|b)?(.*)$/.exec(c)
@@ -110,4 +111,40 @@ export function timeline(lines) {
   const out = []
   lines.forEach((l, line) => l.type === 'line' && l.segs.forEach((s, seg) => s.chord && out.push({ line, seg })))
   return out
+}
+
+// ===== То же, что на сервере (backend/songs/chordpro.py): нужно офлайн-режиму APK =====
+export const needsBarre = (chords, withSubs = false) => chords.some((c) => isBarre(withSubs ? substitute(c) : c))
+export function difficulty(text) {
+  const chords = chordsIn(text)
+  if (!chords.length) return 1
+  const lines = (text || '').split('\n').filter((l) => l.includes('['))
+  const perLine = lines.reduce((s, l) => s + (l.match(/\[[^\]]+\]/g) || []).length, 0) / Math.max(lines.length, 1)
+  return Math.min(1 + (chords.length >= 5) + (chords.length >= 7) + 2 * needsBarre(chords, true) + (perLine >= 3), 5)
+}
+export const foldSearch = (s) => (s || '').toLowerCase().replace(/ң/g, 'н').replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е')
+
+const META = { title: 'title', t: 'title', artist: 'artist', subtitle: 'artist', st: 'artist', key: 'key', capo: 'capo', tempo: 'bpm' }
+const SECTION = { start_of_chorus: 'Припев', soc: 'Припев', start_of_verse: 'Куплет', sov: 'Куплет', start_of_bridge: 'Бридж', sob: 'Бридж', start_of_tab: 'Табулатура', sot: 'Табулатура' }
+// Несколько песен ChordPro ({title: …} разделяет) → [{title, artist, key, capo, bpm, text, chords}].
+export function splitSongs(raw) {
+  const songs = []
+  let cur = null
+  const start = (title = '') => { cur = { title: title.slice(0, 200), artist: '', lines: [] }; songs.push(cur) }
+  for (const line of (raw || '').replace(/\r/g, '').split('\n')) {
+    const m = /^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$/i.exec(line.trim())
+    if (m) {
+      const name = m[1].toLowerCase(), val = (m[2] || '').trim(), field = META[name]
+      if (field === 'title') { start(val); continue }
+      if (!cur) start()
+      if (field === 'capo' || field === 'bpm') cur[field] = /^\d+$/.test(val) ? +val : null
+      else if (field) cur[field] = val.slice(0, 200)
+      else if (SECTION[name]) cur.lines.push('# ' + SECTION[name])
+      else if (['comment', 'c', 'ci'].includes(name)) cur.lines.push('# ' + val)
+      continue
+    }
+    if (!cur) { if (!line.trim()) continue; start() }
+    cur.lines.push(line)
+  }
+  return songs.map(({ lines, ...s }) => { const text = toChordPro(lines.join('\n').trim()); return { ...s, text, chords: chordsIn(text) } })
 }

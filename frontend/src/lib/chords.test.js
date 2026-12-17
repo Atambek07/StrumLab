@@ -8,6 +8,10 @@ describe('chords', () => {
     expect(transpose('Hm', -2)).toBe('Am')
     expect(transpose('D/F#', 2)).toBe('E/F#')
   })
+  it('принимает m7b5 и открытые dim', () => {
+    expect(chordsIn('[Dm7b5]a [F#m7b5]b [Ddim]c')).toEqual(['Dm7b5', 'F#m7b5', 'Ddim'])
+    expect(isBarre('Dm7b5')).toBe(false)
+  })
   it('knows barre and substitutions', () => {
     expect(isBarre('F')).toBe(true)
     expect(isBarre('Fmaj7')).toBe(false)
@@ -43,5 +47,22 @@ describe('timeline', () => {
   it('один шаг на каждый аккорд, подписи и пустые строки пропускает', () => {
     const t = timeline(parseChordPro('# Куплет\n[Am]раз [G]два\n\nбез аккордов\n[C]три'))
     expect(t).toEqual([{ line: 1, seg: 1 }, { line: 1, seg: 2 }, { line: 4, seg: 1 }])
+  })
+})
+
+import { difficulty, foldSearch, splitSongs } from './chords'
+describe('как на сервере', () => {
+  it('сложность', () => {
+    expect(difficulty('[Am]a [G]b')).toBe(1)
+    expect(difficulty('[Am]a [F]b')).toBe(1)
+    expect(difficulty('[Am]a [Bm]b [F#m]c')).toBe(4)
+    expect(difficulty('[Am] [C] [D] [Em] [G] [A] [E]')).toBe(4)
+  })
+  it('поиск без кыргызской раскладки', () => expect(foldSearch('Көк Аң Үй')).toBe('кок ан уй'))
+  it('несколько песен ChordPro', () => {
+    const [a, b] = splitSongs('{title: Первая}\n{artist: Кто-то}\n{capo: 2}\n{soc}\n[Am]Ла-ла [G]ла\n{eoc}\n{title: Вторая}\n{comment: Куплет}\nAm    Dm\nСлова тут')
+    expect([a.title, a.artist, a.capo, a.text]).toEqual(['Первая', 'Кто-то', 2, '# Припев\n[Am]Ла-ла [G]ла'])
+    expect([b.title, b.text, b.chords]).toEqual(['Вторая', '# Куплет\n[Am]Слова [Dm]тут', ['Am', 'Dm']])
+    expect(splitSongs('\nAm  G\nпросто текст')[0].title).toBe('')
   })
 })

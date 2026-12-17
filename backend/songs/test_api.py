@@ -31,7 +31,7 @@ def titles(resp):
 
 def test_catalog_is_public_and_filters(seeded):
     c = APIClient()
-    assert len(titles(c.get("/api/songs/?popular=1"))) == 8
+    assert len(titles(c.get("/api/songs/?popular=1"))) == 28  # 8 русских + 20 кыргызских
     no_barre = titles(c.get("/api/songs/?no_barre=1"))
     assert "Кукушка" in no_barre  # F заменяется на Fmaj7
     assert "Звезда по имени Солнце" in no_barre
@@ -106,3 +106,24 @@ def test_export(client):
     r = client.get("/api/my/export/")
     assert r.status_code == 200 and r.data["own_songs"][0]["title"] == "Своя"
     assert "attachment" in r["Content-Disposition"]
+
+
+def test_export_catalog(seeded, tmp_path):
+    import json
+
+    from django.core.management import call_command
+
+    out = tmp_path / "catalog.json"
+    call_command("export_catalog", out=str(out), verbosity=0)
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert len(data["strums"]) == 9 and len(data["songs"]) == 28
+    assert {"title", "text", "strum", "is_popular"} <= set(data["songs"][0])
+
+
+def test_kyrgyz_catalog(seeded):
+    from songs.models import Song
+
+    ky = Song.objects.filter(language="ky", owner=None)
+    assert ky.count() == 20
+    assert all(s.source_url.startswith("https://") and s.chords for s in ky)
+    assert titles(APIClient().get("/api/songs/?lang=ky&q=кол")) == {"Көлдүн үстү"}  # без кыргызской раскладки
