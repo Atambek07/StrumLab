@@ -21,7 +21,7 @@ async function loadLink() {
   try {
     const s = await fetchSong(link.value)
     raw.value = s.text; title.value = s.title || title.value; artist.value = s.artist || artist.value; source.value = s.source_url
-    lang.value = /[ңөү]/i.test(s.text) ? 'ky' : /[а-яё]/i.test(s.text) ? 'ru' : /[a-z]/i.test(s.text) ? 'en' : lang.value
+    lang.value = /[әғқұһі]/i.test(s.text) ? 'kk' : /[ңөү]/i.test(s.text) ? 'ky' : /[а-яё]/i.test(s.text) ? 'ru' : /[a-z]/i.test(s.text) ? 'en' : lang.value
     toast('Песня загружена: проверь и сохрани')
   } catch (e) { error.value = e.message } finally { fetching.value = false }
 }
@@ -94,7 +94,7 @@ async function remove() {
           <div class="fld"><label for="ss">Откуда бой</label><select id="ss" v-model="strumSource" class="inp"><option value="source">Из источника</option><option value="suggested">Предложен</option><option value="verified">Проверено мной</option></select></div>
         </div>
         <div class="grid2">
-          <div class="fld"><label for="l">Язык</label><select id="l" v-model="lang" class="inp"><option value="ky">Кыргызча</option><option value="ru">Русский</option><option value="en">Английский</option><option value="other">Другой</option></select></div>
+          <div class="fld"><label for="l">Язык</label><select id="l" v-model="lang" class="inp"><option value="ky">Кыргызча</option><option value="kk">Қазақша</option><option value="ru">Русский</option><option value="en">Английский</option><option value="other">Другой</option></select></div>
           <div class="fld"><label for="src">Источник</label><input id="src" v-model="source" class="inp" inputmode="url" placeholder="https://…" /></div>
         </div>
         <div v-if="!editId" class="fld"><label>Найти на сайтах аккордов</label><div class="links">

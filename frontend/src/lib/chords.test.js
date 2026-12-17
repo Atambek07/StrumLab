@@ -61,6 +61,7 @@ describe('как на сервере', () => {
     expect(difficulty('[Am] [C] [D] [Em] [G] [A] [E]')).toBe(4)
   })
   it('поиск без кыргызской раскладки', () => expect(foldSearch('Көк Аң Үй')).toBe('кок ан уй'))
+  it('поиск без казахской раскладки', () => expect(foldSearch('Көзімнің қарасы Ұл Әке')).toBe('козимнин карасы ул аке'))
   it('несколько песен ChordPro', () => {
     const [a, b] = splitSongs('{title: Первая}\n{artist: Кто-то}\n{capo: 2}\n{soc}\n[Am]Ла-ла [G]ла\n{eoc}\n{title: Вторая}\n{comment: Куплет}\nAm    Dm\nСлова тут')
     expect([a.title, a.artist, a.capo, a.text]).toEqual(['Первая', 'Кто-то', 2, '# Припев\n[Am]Ла-ла [G]ла'])

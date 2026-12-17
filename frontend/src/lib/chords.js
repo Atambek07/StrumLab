@@ -124,7 +124,8 @@ export function difficulty(text) {
   const perLine = lines.reduce((s, l) => s + (l.match(/\[[^\]]+\]/g) || []).length, 0) / Math.max(lines.length, 1)
   return Math.min(1 + (chords.length >= 5) + (chords.length >= 7) + 2 * needsBarre(chords, true) + (perLine >= 3), 5)
 }
-export const foldSearch = (s) => (s || '').toLowerCase().replace(/ң/g, 'н').replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е')
+const FOLD = { ң: 'н', ө: 'о', ү: 'у', ё: 'е', ә: 'а', ғ: 'г', қ: 'к', ұ: 'у', һ: 'х', і: 'и' }
+export const foldSearch = (s) => (s || '').toLowerCase().replace(/[ңөүёәғқұһі]/g, (c) => FOLD[c])
 
 const META = { title: 'title', t: 'title', artist: 'artist', subtitle: 'artist', st: 'artist', key: 'key', capo: 'capo', tempo: 'bpm' }
 const SECTION = { start_of_chorus: 'Припев', soc: 'Припев', start_of_verse: 'Куплет', sov: 'Куплет', start_of_bridge: 'Бридж', sob: 'Бридж', start_of_tab: 'Табулатура', sot: 'Табулатура' }
