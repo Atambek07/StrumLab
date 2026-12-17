@@ -92,7 +92,14 @@ export const useProgress = defineStore('progress', {
         this.trainerLog.sort((a, b) => a[0].localeCompare(b[0]))
         this.streak = { last: today(), n: Math.max(p.streak_days || 1, this.streak.n) }
         this.synced = true
-        this.save(true)
+        // Отправляем обратно, только если локально было что-то, чего нет на сервере.
+        const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
+        const serverSame = same(this.road, p.road || []) && same(this.lessons, p.lessons || []) && same(this.best, p.best || {})
+          && same(this.settings, p.settings) && same(this.practice, p.practice || {}) && same(this.trainerLog, p.trainer_log || [])
+        const chordsSame = same([...this.known].sort(), [...k.chords].sort())
+        if (serverSame && chordsSame) this.synced = false
+        this.save(!chordsSame)
+        this.synced = true
       } catch (e) { console.warn('Не удалось загрузить прогресс с сервера', e) }
     },
     unsync() { this.synced = false },
