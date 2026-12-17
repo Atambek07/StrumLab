@@ -7,9 +7,11 @@ import { click, strum } from '../lib/audio'
 import { PAIRS } from '../content/learning'
 import { BARRE, OPEN, shapeOf } from '../lib/chords'
 import { toast } from '../lib/toast'
+import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
+usePractice()
 const pair = computed(() => decodeURIComponent(route.params.pair).split(','))
 const key = computed(() => pair.value.join('-'))
 const run = ref(false), left = ref(60), n = ref(0), nEl = ref(null)
@@ -34,6 +36,7 @@ function tap() {
 }
 function finish() {
   stop()
+  if (n.value > 0) p.logTrainer(key.value, n.value)
   const rec = p.setBest(key.value, n.value)
   toast(rec ? `Рекорд: ${n.value} смен!` : `${n.value} смен. Рекорд ${p.best[key.value] || 0}`)
   const goal = ROAD_GOALS[key.value]

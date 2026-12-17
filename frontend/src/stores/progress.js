@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { api } from '../lib/api'
+import { dayKey, mergePractice } from '../lib/path'
 
 const KEY = 'strumlab.v2'
 const today = () => new Date().toLocaleDateString('sv')
@@ -18,7 +19,9 @@ export const useProgress = defineStore('progress', {
       lessons: d.lessons || [],
       best: d.best || {},
       streak: d.streak || { last: '', n: 0 },
-      settings: { theme: 'dark', font: 16, h: false, subs: true, ...(d.settings || {}) },
+      practice: d.practice || {},
+      trainerLog: d.trainerLog || [],
+      settings: { theme: 'dark', font: 16, h: false, subs: true, weekGoal: 60, ...(d.settings || {}) },
       synced: false,
     }
   },
@@ -39,9 +42,26 @@ export const useProgress = defineStore('progress', {
       this.best[pair] = n; this.save(); return true
     },
     setSetting(k, v) { this.settings[k] = v; this.save() },
+    addPractice(sec) {
+      if (sec <= 0) return
+      const k = dayKey()
+      this.practice[k] = Math.min((this.practice[k] || 0) + sec, 86400)
+      this.save()
+    },
+    logTrainer(pair, n) {
+      this.trainerLog.push([dayKey(), pair, n])
+      if (this.trainerLog.length > 2000) this.trainerLog.splice(0, this.trainerLog.length - 2000)
+      this.save()
+    },
+    // Только добавляет: снятую вручную галочку автоотметка вернёт лишь при новом событии.
+    addRoad(ids) {
+      const fresh = ids.filter((id) => !this.road.includes(id))
+      if (fresh.length) { this.road.push(...fresh); this.save() }
+      return fresh
+    },
     save(chordsChanged = false) {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ known: this.known, road: this.road, lessons: this.lessons, best: this.best, streak: this.streak, settings: this.settings }))
+        localStorage.setItem(KEY, JSON.stringify({ known: this.known, road: this.road, lessons: this.lessons, best: this.best, streak: this.streak, settings: this.settings, practice: this.practice, trainerLog: this.trainerLog }))
       } catch (e) { console.warn('Не сохранилось локально', e) }
       if (this.synced) this.pushLater(chordsChanged)
     },
@@ -50,7 +70,7 @@ export const useProgress = defineStore('progress', {
       this._chords = this._chords || chordsChanged
       this._t = setTimeout(async () => {
         try {
-          await api('my/progress/', { method: 'PATCH', body: { road: this.road, lessons: this.lessons, best: this.best, settings: this.settings } })
+          await api('my/progress/', { method: 'PATCH', body: { road: this.road, lessons: this.lessons, best: this.best, settings: this.settings, practice: this.practice, trainer_log: this.trainerLog } })
           if (this._chords) await api('my/chords/', { method: 'PUT', body: { chords: this.known } })
           this._chords = false
         } catch (e) { console.warn('Прогресс не отправился на сервер, останется локально', e) }
@@ -66,6 +86,10 @@ export const useProgress = defineStore('progress', {
         for (const [pair, n] of Object.entries(p.best || {})) this.best[pair] = Math.max(n, this.best[pair] || 0)
         if (k.chords.length) this.known = union(this.known, k.chords)
         this.settings = { ...this.settings, ...(p.settings || {}) }
+        this.practice = mergePractice(this.practice, p.practice)
+        const seen = new Set(this.trainerLog.map((r) => r.join('|')))
+        for (const r of p.trainer_log || []) if (!seen.has(r.join('|'))) this.trainerLog.push(r)
+        this.trainerLog.sort((a, b) => a[0].localeCompare(b[0]))
         this.streak = { last: today(), n: Math.max(p.streak_days || 1, this.streak.n) }
         this.synced = true
         this.save(true)

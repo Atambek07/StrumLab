@@ -7,9 +7,11 @@ import StrumRow from '../components/StrumRow.vue'
 import { createBeat } from '../lib/audio'
 import { getStrums } from '../lib/cache'
 import { showName } from '../lib/chords'
+import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
+usePractice()
 const s = ref(null), error = ref(''), bpm = ref(70), step = ref(-1), now = ref('Am'), started = ref(false), metro = ref(false)
 const SEQS = ['Am Dm G C', 'Am', 'Em C G D']
 const seq = ref(SEQS[0])
