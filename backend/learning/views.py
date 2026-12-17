@@ -16,8 +16,8 @@ from songs import chordpro
 from songs.models import Chord, Song
 from songs.serializers import SongDetailSerializer
 
-from .models import Progress, UserChord, UserSong
-from .serializers import DATE, ProgressSerializer, UserSongSerializer
+from .models import Progress, Setlist, UserChord, UserSong
+from .serializers import DATE, ProgressSerializer, SetlistSerializer, UserSongSerializer
 
 
 def user_payload(user):
@@ -87,6 +87,18 @@ class UserSongViewSet(viewsets.ModelViewSet):
         song = ser.validated_data.pop("song")
         obj, created = UserSong.objects.update_or_create(user=request.user, song=song, defaults=ser.validated_data)
         return Response(self.get_serializer(obj).data, status=201 if created else 200)
+
+
+class SetlistViewSet(viewsets.ModelViewSet):
+    serializer_class = SetlistSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        return Setlist.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class KnownChordsView(APIView):

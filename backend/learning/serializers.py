@@ -1,11 +1,12 @@
 import re
 
+from django.db.models import Q
 from rest_framework import serializers
 
 from songs.models import Song
 from songs.serializers import SongListSerializer
 
-from .models import Progress, UserSong
+from .models import Progress, Setlist, UserSong
 
 
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -67,3 +68,30 @@ class ProgressSerializer(serializers.ModelSerializer):
         if not isinstance(v, dict) or len(v) > 100 or not all(isinstance(n, int) and 0 <= n <= 500 for n in v.values()):
             raise serializers.ValidationError("Рекорды: пара аккордов → число смен")
         return v
+
+
+class SetlistSerializer(serializers.ModelSerializer):
+    songs = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Setlist
+        fields = ["id", "name", "song_ids", "songs", "updated_at"]
+
+    def validate_name(self, v):
+        if not v.strip():
+            raise serializers.ValidationError("Назови сет-лист")
+        return v.strip()
+
+    def validate_song_ids(self, v):
+        if not isinstance(v, list) or len(v) > 100 or not all(isinstance(i, int) for i in v):
+            raise serializers.ValidationError("Список id песен, не больше 100")
+        user = self.context["request"].user
+        allowed = set(Song.objects.filter(Q(owner__isnull=True) | Q(owner=user), id__in=v).values_list("id", flat=True))
+        if set(v) - allowed:
+            raise serializers.ValidationError("В сете есть недоступные песни")
+        return v
+
+    def get_songs(self, obj):
+        # Песню могли удалить — из сета она просто пропадает.
+        by_id = {s.id: s for s in Song.objects.filter(id__in=obj.song_ids)}
+        return [{"id": i, "title": by_id[i].title, "artist": by_id[i].artist, "key": by_id[i].key} for i in obj.song_ids if i in by_id]

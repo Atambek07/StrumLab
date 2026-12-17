@@ -12,6 +12,7 @@ router.register("chords", sv.ChordViewSet)
 router.register("substitutions", sv.SubstitutionViewSet)
 router.register("strums", sv.StrumViewSet)
 router.register("my/songs", lv.UserSongViewSet, basename="usersong")
+router.register("my/setlists", lv.SetlistViewSet, basename="setlist")
 
 api = [
     path("", include(router.urls)),
