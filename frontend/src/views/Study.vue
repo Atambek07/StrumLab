@@ -19,7 +19,6 @@ const HUB = [['/strums', 'strum', 'Бои и переборы', 'Схемы со
       </div>
       <div class="sec-h">Тренажёры</div>
       <router-link to="/trainer/Am,Em" class="lrow tap"><span class="ico"><Icon name="timer" /></span><span class="m"><b>Смена аккордов за минуту</b><small>{{ p.best['Am-Em'] ? `Рекорд Am ↔ Em: ${p.best['Am-Em']} смен` : 'Am ↔ Em, C ↔ G, F ↔ C' }}</small></span><Icon name="chev" class="chev" /></router-link>
-      <router-link to="/tuner" class="lrow tap"><span class="ico"><Icon name="sound" /></span><span class="m"><b>Тюнер</b><small>Через микрофон, со звуком каждой струны</small></span><Icon name="chev" class="chev" /></router-link>
       <router-link to="/strum/six" class="lrow tap"><span class="ico"><Icon name="strum" /></span><span class="m"><b>Бой с метрономом</b><small>Шестёрка, темп от 40 до 160</small></span><Icon name="chev" class="chev" /></router-link>
     </div>
   </section>

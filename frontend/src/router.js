@@ -16,7 +16,6 @@ const routes = [
   { path: '/login', component: () => import('./views/Login.vue'), meta: { depth: 3, sheet: true } },
   { path: '/strums', component: () => import('./views/Strums.vue'), meta: { depth: 1 } },
   { path: '/strum/:slug', component: () => import('./views/Strum.vue'), meta: { depth: 2 } },
-  { path: '/tuner', component: () => import('./views/Tuner.vue'), meta: { depth: 1 } },
   { path: '/chords', component: () => import('./views/Chords.vue'), meta: { depth: 1 } },
   { path: '/lessons/:kind', component: () => import('./views/Lessons.vue'), meta: { depth: 1 } },
   { path: '/lesson/:id', component: () => import('./views/Lesson.vue'), meta: { depth: 2 } },
