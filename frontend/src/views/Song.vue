@@ -26,6 +26,8 @@ async function load() {
     song.value = await getSong(route.params.id)
     shift.value = entry.value?.transpose || 0
     capoAdd.value = entry.value?.capo != null ? entry.value.capo - song.value.capo : 0
+    notes.value = entry.value?.notes || ''
+    if (entry.value) lib.update(entry.value.id, { last_opened: new Date().toISOString() }).catch((e) => console.warn('Не отметил открытие', e))
     if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
   } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message }
 }
@@ -63,7 +65,21 @@ function toggleBeat() {
   if (beat.state.on) { beat.stop(); step.value = -1; return }
   beat.start(() => ({ pattern: strum.value.steps, bpm: song.value.bpm || strum.value.default_bpm, chords: song.value.chords.slice(0, 4).map(map), onStep: (i) => (step.value = i) }))
 }
-onBeforeUnmount(() => { beat.stop(); clearTimeout(saveT) })
+onBeforeUnmount(() => { beat.stop(); clearTimeout(saveT); clearTimeout(notesT) })
+// Моё: заметки, своя оценка, отметки «проверено».
+const notes = ref('')
+let notesT = 0
+watch(notes, (v) => {
+  if (!entry.value || v === (entry.value.notes || '')) return
+  clearTimeout(notesT)
+  notesT = setTimeout(() => lib.update(entry.value.id, { notes: v }).catch((e) => toast('Заметка не сохранилась: ' + e.message)), 800)
+})
+const patchEntry = (patch) => lib.update(entry.value.id, patch).catch((e) => toast(e.message))
+async function removeFromMine() {
+  if (!confirm(`Убрать «${song.value.title}» из «Моих песен»? Заметки и тон пропадут.`)) return
+  try { await lib.remove(entry.value.id); toast('Убрано из «Моих песен»') } catch (e) { toast(e.message) }
+}
+const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
 const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { shift: shift.value, capo: capo.value } })
 </script>
 
@@ -92,8 +108,26 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
         </div>
         <div class="cds"><ChordDiagram v-for="c in shown" :key="c" :name="c" :h="p.settings.h" /></div>
         <div v-if="strum" class="song-strum"><StrumRow :pattern="strum.steps" :active="step" /><button class="mini tap" :aria-label="beat.state.on ? 'Остановить бой' : 'Послушать бой'" @click="toggleBeat"><Icon :name="beat.state.on ? 'pause' : 'play'" /></button></div>
-        <LyricsView class="scroll" :text="song.text" :map="map" :h="p.settings.h" />
-        <p v-if="song.is_popular" class="prose">Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.</p>
+        <div class="scroll song-scroll">
+          <LyricsView :text="song.text" :map="map" :h="p.settings.h" />
+          <p v-if="song.is_popular" class="prose">Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.</p>
+          <a v-if="song.source_url" :href="song.source_url" target="_blank" rel="noopener" class="lrow tap"><span class="m"><b>Открыть источник</b><small>{{ song.source_url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] }}</small></span><span class="chev">↗</span></a>
+          <div v-if="entry" class="mine">
+            <div class="sec-h">Моё</div>
+            <div class="fld"><label for="notes">Заметки</label><textarea id="notes" v-model="notes" class="inp notes" placeholder="Где сбиваюсь, какой бой лучше, с кем играть…" /></div>
+            <div class="it-row"><span>Сложность для меня</span>
+              <div class="stars" role="radiogroup" aria-label="Сложность для меня">
+                <button v-for="n in 5" :key="n" class="tap" role="radio" :aria-checked="entry.difficulty === n" :aria-label="n + ' из 5'" :class="{ on: (entry.difficulty || 0) >= n }" @click="patchEntry({ difficulty: entry.difficulty === n ? null : n })">●</button>
+              </div></div>
+            <small class="prose">По аккордам: {{ song.difficulty }} из 5</small>
+            <div class="it-row"><span>Аккорды проверены</span><button class="switch tap" role="switch" :aria-checked="entry.chords_verified" aria-label="Аккорды проверены" @click="patchEntry({ chords_verified: !entry.chords_verified })" /></div>
+            <div v-if="strum" class="it-row"><span>Бой проверен<br /><small class="prose">{{ entry.strum_verified ? 'проверено мной' : STRUM_SRC[song.strum_source] }}</small></span><button class="switch tap" role="switch" :aria-checked="entry.strum_verified" aria-label="Бой проверен" @click="patchEntry({ strum_verified: !entry.strum_verified })" /></div>
+            <div class="mine-actions">
+              <router-link v-if="song.is_own" :to="`/song/${song.id}/edit`" class="ghost-btn tap">Изменить песню</router-link>
+              <button class="ghost-btn tap" @click="removeFromMine">Убрать из моих</button>
+            </div>
+          </div>
+        </div>
       </template>
     </div>
     <button v-if="song" class="cta tap" @click="play"><Icon name="play" />Играть</button>
