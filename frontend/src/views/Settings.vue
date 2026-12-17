@@ -31,6 +31,7 @@ async function logout() {
       </div>
       <div class="group"><h6>Песни</h6>
         <a v-if="auth.user" class="it tap" href="/api/my/export/" download="strumlab-songs.json"><span>Экспорт всех песен</span><em>.json</em></a>
+        <router-link v-if="auth.user" to="/import" class="it tap"><span>Импорт и вставка пачкой</span><em>файл или ChordPro</em></router-link>
         <router-link v-else to="/login" class="it tap"><span>Войти, чтобы сохранять песни</span><em>›</em></router-link>
       </div>
       <div v-if="auth.user" class="group"><h6>Аккаунт</h6>

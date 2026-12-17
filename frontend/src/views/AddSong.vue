@@ -87,6 +87,7 @@ async function remove() {
           <a :href="`https://www.google.com/search?q=${q}+site%3Amychords.net`" target="_blank" rel="noopener">mychords ↗</a>
           <a :href="`https://www.google.com/search?q=${q}`" target="_blank" rel="noopener">Google ↗</a></div></div>
         
+        <router-link v-if="!editId" to="/import" class="lrow tap"><span class="m"><b>Несколько песен сразу</b><small>Вставка пачкой в ChordPro или файл</small></span><span class="chev">›</span></router-link>
         <button v-if="editId && !loading && !error" class="lbtn bad tap" style="margin-top:8px" @click="remove"><i>✕</i>Удалить песню</button>
       </div>
     </div>
