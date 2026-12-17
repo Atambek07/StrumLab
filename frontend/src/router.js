@@ -20,6 +20,9 @@ const routes = [
   { path: '/lessons/:kind', component: () => import('./views/Lessons.vue'), meta: { depth: 1 } },
   { path: '/lesson/:id', component: () => import('./views/Lesson.vue'), meta: { depth: 2 } },
   { path: '/trainer/:pair', component: () => import('./views/Trainer.vue'), meta: { depth: 2 } },
+  { path: '/sets', component: () => import('./views/Setlists.vue'), meta: { depth: 1 } },
+  { path: '/set/:id', component: () => import('./views/Setlist.vue'), meta: { depth: 2 } },
+  { path: '/s/:token', component: () => import('./views/Shared.vue'), meta: { depth: 1 } },
   { path: '/settings', component: () => import('./views/Settings.vue'), meta: { depth: 1 } },
   { path: '/:rest(.*)*', redirect: '/' },
 ]

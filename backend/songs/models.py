@@ -112,3 +112,19 @@ KY_FOLD = str.maketrans({"ң": "н", "ө": "о", "ү": "у", "ё": "е"})
 def search_text(s: str) -> str:
     """Поиск без кыргызской раскладки: «кок» находит «Көк»."""
     return (s or "").lower().translate(KY_FOLD)
+
+
+def new_token() -> str:
+    import secrets
+    return secrets.token_urlsafe(9)
+
+
+class ShareLink(models.Model):
+    """Ссылка «поделиться»: открывает песню без входа, но только аккорды и бой — без текста."""
+    token = models.CharField(max_length=16, unique=True, default=new_token)
+    song = models.ForeignKey(Song, on_delete=models.CASCADE, related_name="share_links")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["song", "created_by"], name="one_link_per_song_and_user")]

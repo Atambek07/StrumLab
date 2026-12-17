@@ -12,10 +12,13 @@ router.register("chords", sv.ChordViewSet)
 router.register("substitutions", sv.SubstitutionViewSet)
 router.register("strums", sv.StrumViewSet)
 router.register("my/songs", lv.UserSongViewSet, basename="usersong")
+router.register("my/setlists", lv.SetlistViewSet, basename="setlist")
 
 api = [
     path("", include(router.urls)),
     path("auth/me/", lv.MeView.as_view()),
+    path("share/<str:token>/", sv.SharedSongView.as_view()),
+    path("share/<str:token>/copy/", sv.CopySharedView.as_view()),
     path("auth/login/", lv.LoginView.as_view()),
     path("auth/register/", lv.RegisterView.as_view()),
     path("auth/logout/", lv.LogoutView.as_view()),

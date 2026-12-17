@@ -165,3 +165,18 @@ def split_songs(raw: str) -> list[dict]:
         text = to_chordpro("\n".join(s.pop("lines")).strip())
         out.append({**s, "text": text, "chords": chords_in(text)})
     return out
+
+
+def strip_lyrics(text: str) -> str:
+    """Только структура и аккорды, без слов: для ссылки «поделиться» (тексты песен не раздаём)."""
+    out: list[str] = []
+    for line in (text or "").split("\n"):
+        if line.startswith("#"):
+            out.append(line)
+            continue
+        chords = [c.strip() for c in _BRACKET.findall(line) if CHORD_RE.match(c.strip())]
+        if chords:
+            out.append(" ".join(f"[{c}]" for c in chords))
+        elif not line.strip() and out and out[-1]:
+            out.append("")
+    return "\n".join(out).strip()

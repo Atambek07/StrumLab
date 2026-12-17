@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Progress, UserChord, UserSong
+from .models import Progress, Setlist, UserChord, UserSong
 
 
 @admin.register(UserSong)
@@ -11,3 +11,4 @@ class UserSongAdmin(admin.ModelAdmin):
 
 admin.site.register(UserChord)
 admin.site.register(Progress)
+admin.site.register(Setlist)

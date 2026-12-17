@@ -47,3 +47,17 @@ class Progress(models.Model):
     last_active = models.DateField(null=True, blank=True)
     settings = models.JSONField(default=dict, blank=True, help_text="Тема, размер шрифта, нотация H/B, замены")
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class Setlist(models.Model):
+    """Песни подряд для посиделок: порядок — список id в song_ids."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="setlists")
+    name = models.CharField(max_length=100)
+    song_ids = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return self.name
