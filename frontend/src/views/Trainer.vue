@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BarChart from '../components/BarChart.vue'
 import ChordDiagram from '../components/ChordDiagram.vue'
+import { dayKey, trainerDaily } from '../lib/path'
 import Icon from '../components/Icon.vue'
 import { click, strum } from '../lib/audio'
 import { PAIRS } from '../content/learning'
@@ -54,6 +56,10 @@ function randomPair() {
 }
 const custom = ref(false), ca = ref('Am'), cb = ref('Em')
 function applyCustom() { if (ca.value !== cb.value) { choose([ca.value, cb.value]); custom.value = false } }
+const history = computed(() => trainerDaily(p.trainerLog, key.value, 14).map((x) => {
+  const d = new Date(x.day + 'T12:00')
+  return { ...x, short: String(d.getDate()), title: d.toLocaleDateString('ru', { day: 'numeric', month: 'long' }), now: x.day === dayKey() }
+}))
 onBeforeUnmount(stop)
 </script>
 <template>
@@ -72,6 +78,9 @@ onBeforeUnmount(stop)
       <div class="tr-n"><b ref="nEl">{{ n }}</b> смен</div>
       <button class="tap-big tap" :class="{ run }" @click="tap">{{ run ? 'Сменил!' : left < 60 ? 'Ещё раз' : 'Старт' }}</button>
       <p class="prose">Жми кнопку на каждой смене. Норма для песни — 30 смен в минуту.</p>
+      <div class="box"><h5>Прогресс {{ pair[0] }} ↔ {{ pair[1] }}<span>лучшее за день, 14 дней</span></h5>
+        <BarChart v-if="history.some((x) => x.value)" :items="history" unit="смен" :label="`Лучший результат ${pair[0]} ↔ ${pair[1]} по дням`" />
+        <p v-else class="prose">Сыграй минуту — здесь появится график.</p></div>
     </div>
   </section>
 </template>
