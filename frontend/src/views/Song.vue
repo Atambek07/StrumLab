@@ -79,6 +79,20 @@ async function removeFromMine() {
   if (!confirm(`Убрать «${song.value.title}» из «Моих песен»? Заметки и тон пропадут.`)) return
   try { await lib.remove(entry.value.id); toast('Убрано из «Моих песен»') } catch (e) { toast(e.message) }
 }
+// «В сет-лист»: выбор из своих сетов или новый с названием песни.
+const setsOpen = ref(false)
+async function openSets() {
+  setsOpen.value = !setsOpen.value
+  if (setsOpen.value && !lib.setsLoaded) await lib.loadSets().catch((e) => toast(e.message))
+}
+async function addToSet(set) {
+  try { await lib.addToSet(set.id, song.value.id); toast(`Добавлено в «${set.name}»`); setsOpen.value = false } catch (e) { toast(e.message) }
+}
+async function newSet() {
+  const name = prompt('Название сет-листа', 'Посиделки')
+  if (!name?.trim()) return
+  try { await lib.createSet(name.trim(), [song.value.id]); toast(`Создан «${name.trim()}»`); setsOpen.value = false } catch (e) { toast(e.message) }
+}
 const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
 const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { shift: shift.value, capo: capo.value } })
 </script>
@@ -125,6 +139,11 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
             <div class="mine-actions">
               <router-link v-if="song.is_own" :to="`/song/${song.id}/edit`" class="ghost-btn tap">Изменить песню</router-link>
               <button class="ghost-btn tap" @click="removeFromMine">Убрать из моих</button>
+              <button class="ghost-btn tap" :aria-expanded="setsOpen" @click="openSets">В сет-лист</button>
+            </div>
+            <div v-if="setsOpen" class="chips" style="flex-wrap:wrap">
+              <button v-for="s in lib.sets" :key="s.id" class="chip tap" :class="{ on: s.song_ids.includes(song.id) }" :disabled="s.song_ids.includes(song.id)" @click="addToSet(s)">{{ s.name }}{{ s.song_ids.includes(song.id) ? ' ✓' : '' }}</button>
+              <button class="chip tap" @click="newSet">+ Новый</button>
             </div>
           </div>
         </div>
