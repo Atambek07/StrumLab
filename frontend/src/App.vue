@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import IconSprite from './components/IconSprite.vue'
 import Icon from './components/Icon.vue'
@@ -7,6 +7,9 @@ import { transition } from './router'
 import { toast, toastState } from './lib/toast'
 import { setVoicings } from './lib/chords'
 import { useProgress } from './stores/progress'
+import { useLibrary } from './stores/library'
+import { ROAD } from './content/learning'
+import { autoRoad, currentStage, weekDays, weekSeconds } from './lib/path'
 
 const route = useRoute()
 const p = useProgress()
@@ -25,6 +28,17 @@ window.addEventListener('strumlab:sound', () => {
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.audioSession) once('hint.silent', 'Нет звука? Выключи беззвучный режим: переключатель сбоку iPhone')
 })
 window.addEventListener('strumlab:nosound', () => toast('Этот браузер не умеет играть звук. Открой в Chrome или Safari'))
+// «Путь»: автоотметки, поздравления с этапом и недельной целью — где бы ни случилось событие.
+const lib = useLibrary()
+watch(() => autoRoad({ known: p.known, lessons: p.lessons, knowCount: lib.counts.know }), (ids) => p.addRoad(ids), { immediate: true })
+let settled = false
+setTimeout(() => (settled = true), 3000) // первая синхронизация после входа не должна сыпать поздравлениями
+const stage = computed(() => currentStage(ROAD, p.road))
+watch(stage, (n, o) => { if (settled && n > o) toast(`Этап «${ROAD[o].n}» пройден! Дальше: «${ROAD[n].n}»`) })
+watch(() => weekSeconds(p.practice), (n, o) => {
+  const g = (p.settings.weekGoal || 60) * 60
+  if (settled && o < g && n >= g) once('goal.' + weekDays()[0], `Цель недели выполнена: ${p.settings.weekGoal || 60} мин!`)
+})
 const toastOn = ref(false)
 let t = 0
 watch(() => toastState.id, () => { toastOn.value = false; requestAnimationFrame(() => { toastOn.value = true }); clearTimeout(t); t = setTimeout(() => (toastOn.value = false), 2200) })

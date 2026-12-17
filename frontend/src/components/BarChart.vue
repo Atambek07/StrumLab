@@ -18,7 +18,7 @@ const summary = computed(() => `${props.label}: ${props.items.map((x) => `${x.sh
 
 <template>
   <div class="bars">
-    <svg :viewBox="`0 0 ${items.length * W} ${height + 18}`" role="img" :aria-label="summary" @mouseleave="active = -1">
+    <svg :viewBox="`0 0 ${items.length * W} ${height + 18}`" :style="{ maxWidth: items.length * 40 + 'px' }" role="img" :aria-label="summary" @mouseleave="active = -1">
       <line x1="0" :x2="items.length * W" :y1="height + 0.5" :y2="height + 0.5" class="base" />
       <g v-for="b in bars" :key="b.i" @mouseenter="active = b.i" @click="active = active === b.i ? -1 : b.i">
         <rect :x="b.i * W" y="0" :width="W" :height="height + 18" fill="transparent" />
