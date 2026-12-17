@@ -440,3 +440,4 @@ a{color:inherit;text-decoration:none}
 .item.pick{background:var(--surface);border-radius:12px;padding:0 12px;text-align:left;width:100%}.item.pick small{color:var(--mute)}
 .set-nav .next{flex:1;justify-content:space-between;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set-nav .pb:disabled{opacity:.35}
 .item.pick.on .tx{text-decoration:none;color:var(--ink)}
+.lyr p.co{display:flex;flex-wrap:wrap;gap:4px 16px}.lyr p.co b{font:700 .95em/1.4 var(--f-chord);color:var(--chord)}.lyr p.co b.barre{color:var(--warn)}.lyr p.co b.now{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:0 4px}
