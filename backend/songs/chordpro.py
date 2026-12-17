@@ -105,3 +105,63 @@ def capo_without_barre(chords: list[str], with_subs: bool = True, max_capo: int 
         if not needs_barre(shifted, with_subs):
             return k
     return None
+
+
+def difficulty(text: str) -> int:
+    """Сложность 1–5 по аккордам: сколько их, есть ли баре (с учётом замен), как часто меняются в строке."""
+    chords = chords_in(text)
+    if not chords:
+        return 1
+    lines = [ln for ln in (text or "").split("\n") if "[" in ln]
+    per_line = sum(len(_BRACKET.findall(ln)) for ln in lines) / max(len(lines), 1)
+    score = 1 + (len(chords) >= 5) + (len(chords) >= 7) + 2 * needs_barre(chords, with_subs=True) + (per_line >= 3)
+    return min(score, 5)
+
+
+_DIRECTIVE = re.compile(r"^\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}$", re.I)
+_SECTION = {"start_of_chorus": "Припев", "soc": "Припев", "start_of_verse": "Куплет", "sov": "Куплет",
+            "start_of_bridge": "Бридж", "sob": "Бридж", "start_of_tab": "Табулатура", "sot": "Табулатура"}
+_META = {"title": "title", "t": "title", "artist": "artist", "subtitle": "artist", "st": "artist", "key": "key",
+         "capo": "capo", "tempo": "bpm"}
+
+
+def split_songs(raw: str) -> list[dict]:
+    """Несколько песен в ChordPro (каждая начинается с {title: …}) → список песен для создания.
+
+    Директивы {artist}, {key}, {capo}, {tempo} уходят в поля; {soc}/{sov}/{comment: …} — в подписи «# Припев».
+    Текст без {title} — одна песня без названия: её название заполнит пользователь.
+    """
+    songs: list[dict] = []
+    cur: dict | None = None
+    for line in (raw or "").replace("\r", "").split("\n"):
+        m = _DIRECTIVE.match(line.strip())
+        if m:
+            name, val = m.group(1).lower(), (m.group(2) or "").strip()
+            if _META.get(name) == "title":
+                cur = {"title": val[:200], "artist": "", "lines": []}
+                songs.append(cur)
+                continue
+            if cur is None:
+                cur = {"title": "", "artist": "", "lines": []}
+                songs.append(cur)
+            field = _META.get(name)
+            if field in ("capo", "bpm"):
+                cur[field] = int(val) if val.isdigit() else None
+            elif field:
+                cur[field] = val[:200]
+            elif name in _SECTION:
+                cur["lines"].append("# " + _SECTION[name])
+            elif name in ("comment", "c", "ci"):
+                cur["lines"].append("# " + val)
+            continue  # end_of_* и незнакомые директивы пропускаем
+        if cur is None:
+            if not line.strip():
+                continue
+            cur = {"title": "", "artist": "", "lines": []}
+            songs.append(cur)
+        cur["lines"].append(line)
+    out = []
+    for s in songs:
+        text = to_chordpro("\n".join(s.pop("lines")).strip())
+        out.append({**s, "text": text, "chords": chords_in(text)})
+    return out

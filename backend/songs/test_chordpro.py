@@ -36,3 +36,35 @@ def test_capo_without_barre():
     assert capo_without_barre(["F#m", "D", "A", "E"]) == 2
     assert capo_without_barre(["F", "C"], with_subs=True) == 0
     assert capo_without_barre(["F", "C"], with_subs=False) == 3  # D и A
+
+
+from songs.chordpro import difficulty, split_songs  # noqa: E402
+
+
+def test_difficulty():
+    assert difficulty("[Am]a [G]b") == 1
+    assert difficulty("[Am]a [F]b") == 1  # F уходит заменой в Fmaj7
+    assert difficulty("[Am]a [Bm]b [F#m]c") == 4  # баре не заменить → +2; три смены в строке → +1
+    assert difficulty("[Am] [C] [D] [Em] [G] [A] [E]") == 4  # 7 аккордов и частые смены
+
+
+def test_split_songs_directives_and_sections():
+    raw = """{title: Первая}
+{artist: Кто-то}
+{capo: 2}
+{soc}
+[Am]Ла-ла [G]ла
+{eoc}
+{title: Вторая}
+{comment: Куплет}
+Am    Dm
+Слова тут"""
+    a, b = split_songs(raw)
+    assert (a["title"], a["artist"], a["capo"]) == ("Первая", "Кто-то", 2)
+    assert a["text"] == "# Припев\n[Am]Ла-ла [G]ла"
+    assert b["title"] == "Вторая" and b["text"] == "# Куплет\n[Am]Слова [Dm]тут" and b["chords"] == ["Am", "Dm"]
+
+
+def test_split_songs_plain_text_is_one_untitled_song():
+    [s] = split_songs("\nAm  G\nпросто текст")
+    assert s["title"] == "" and s["chords"] == ["Am", "G"]
