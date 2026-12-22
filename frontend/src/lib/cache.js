@@ -1,4 +1,5 @@
 import { api } from './api'
+import { canLoad, savedText, withText } from './texts'
 
 let strums = null
 export function getStrums() {
@@ -11,6 +12,7 @@ export async function getSong(id, force = false) {
   if (!force && songs.has(String(id))) return songs.get(String(id))
   if (id === 'web') { const e = new Error('Песня с сайта больше не открыта: найди её заново'); e.status = 404; throw e }
   const s = await api(`songs/${id}/`)
+  if (canLoad(s)) withText(s, savedText(s.source_url)) // текст, уже загруженный на телефон
   songs.set(String(id), s)
   return s
 }

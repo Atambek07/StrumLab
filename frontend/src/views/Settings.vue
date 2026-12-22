@@ -5,6 +5,8 @@ import SegControl from '../components/SegControl.vue'
 import { toast } from '../lib/toast'
 import { LOCAL } from '../lib/api'
 import { saveBackup } from '../lib/backup'
+import { api } from '../lib/api'
+import { canLoad, loadText, savedCount, savedText } from '../lib/texts'
 import { ref } from 'vue'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
@@ -19,6 +21,26 @@ const saving = ref(false)
 async function backup() {
   saving.value = true
   try { toast(`Сохранено: ${await saveBackup()}`) } catch (e) { toast('Не сохранилось: ' + e.message) } finally { saving.value = false }
+}
+// Тексты всех песен каталога на телефон: один раз с интернетом — потом на посиделках без сети.
+const texts = ref(savedCount()), textsRun = ref(null) // { done, total, failed }
+let stopTexts = false
+async function loadAllTexts() {
+  if (textsRun.value) { stopTexts = true; return }
+  stopTexts = false
+  try {
+    const todo = (await api('songs/?limit=500')).results.filter((s) => canLoad(s) && !savedText(s.source_url))
+    if (!todo.length) { toast('Тексты всех песен уже на телефоне'); return }
+    textsRun.value = { done: 0, total: todo.length, failed: 0 }
+    for (const s of todo) {
+      if (stopTexts) break
+      try { await loadText(s.source_url) } catch (e) { textsRun.value.failed++; if (/Память/.test(e.message)) { toast(e.message); break } }
+      textsRun.value.done++; texts.value = savedCount()
+      await new Promise((r) => setTimeout(r, 300)) // не дёргаем сайты слишком часто
+    }
+    const r = textsRun.value
+    toast(stopTexts ? `Остановлено. На телефоне текстов: ${texts.value}` : r.failed ? `Загружено ${r.done - r.failed} из ${r.total}. Не получилось: ${r.failed} — нажми ещё раз позже` : `Тексты загружены: ${r.done}`)
+  } catch (e) { toast(e.message) } finally { textsRun.value = null }
 }
 async function logout() {
   try { await auth.logout(); lib.reset(); p.unsync(); toast('Вышел из аккаунта'); router.replace('/') } catch (e) { toast(e.message) }
@@ -39,6 +61,7 @@ async function logout() {
       </div>
       <div class="group"><h6>Песни</h6>
         <button v-if="auth.user" class="it tap" :disabled="saving" @click="backup"><span>Резервная копия всех песен</span><em>{{ saving ? '…' : '.json' }}</em></button>
+        <button class="it tap" @click="loadAllTexts"><span>Тексты песен для игры без интернета<br /><em style="font-size:12px">{{ textsRun ? `Гружу ${textsRun.done} из ${textsRun.total}… нажми, чтобы остановить` : `На телефоне: ${texts}. Загрузи все дома, где есть интернет` }}</em></span><em>{{ textsRun ? 'Стоп' : 'Загрузить' }}</em></button>
         <router-link v-if="auth.user" to="/import" class="it tap"><span>Импорт и вставка пачкой</span><em>файл или ChordPro</em></router-link>
         <router-link v-else to="/login" class="it tap"><span>Войти, чтобы сохранять песни</span><em>›</em></router-link>
       </div>

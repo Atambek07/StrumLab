@@ -12,6 +12,7 @@ import { createBeat } from '../lib/audio'
 import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
 import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
 import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
+import { canLoad, loadText, withText } from '../lib/texts'
 import { toast } from '../lib/toast'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
@@ -132,16 +133,14 @@ async function share() {
 }
 const printSong = () => window.print()
 const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
-// Каталог хранит только аккорды; полный текст грузим с сайта-источника по кнопке. Живёт в кэше до перезапуска, никуда не сохраняется.
-const fullSite = computed(() => song.value && !song.value.is_own && !song.value.full && siteOf(song.value.source_url))
-const fetchingFull = ref(false)
+// Каталог хранит только аккорды; полный текст сам грузится с сайта-источника и сохраняется на телефоне (lib/texts.js).
+const fullSite = computed(() => song.value && !song.value.full && canLoad(song.value) && siteOf(song.value.source_url))
+const fetchingFull = ref(false), fullError = ref('')
 async function loadFull() {
-  fetchingFull.value = true
-  try {
-    const text = toChordPro((await fetchSong(song.value.source_url)).text)
-    Object.assign(song.value, { text, chords: chordsIn(text), full: true })
-  } catch (e) { toast(e.message) } finally { fetchingFull.value = false }
+  fetchingFull.value = true; fullError.value = ''
+  try { withText(song.value, await loadText(song.value.source_url)) } catch (e) { fullError.value = e.message } finally { fetchingFull.value = false }
 }
+watch(fullSite, (site) => { if (site && !fetchingFull.value && !fullError.value) loadFull() }, { immediate: true })
 const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { shift: shift.value, capo: capo.value } })
 </script>
 
@@ -176,8 +175,12 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
         <div v-if="strum" class="song-strum"><StrumRow :pattern="strum.steps" :active="step" /><button class="mini tap" :aria-label="beat.state.on ? 'Остановить бой' : 'Послушать бой'" @click="toggleBeat"><Icon :name="beat.state.on ? 'pause' : 'play'" /></button></div>
         <div class="scroll song-scroll">
           <LyricsView :text="song.text" :map="map" :h="p.settings.h" />
-          <button v-if="fullSite" class="ghost-btn tap" :disabled="fetchingFull" @click="loadFull">{{ fetchingFull ? 'Гружу…' : `Показать текст с аккордами · ${fullSite}` }}</button>
-          <p v-if="song.is_popular && !song.full" class="prose">{{ fullSite ? 'Текст песни не храним в приложении: он загрузится с сайта-источника, нужен интернет.' : 'Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.' }}</p>
+          <p v-if="fullSite && fetchingFull" class="prose" role="status">Гружу текст песни с {{ fullSite }}…</p>
+          <template v-else-if="fullSite && fullError">
+            <p class="prose" role="alert">Текст не загрузился: {{ fullError }} Выше — аккорды по частям.</p>
+            <button class="ghost-btn tap" @click="loadFull">Загрузить текст ещё раз</button>
+          </template>
+          <p v-if="song.is_popular && !song.full && !fullSite" class="prose">У этой песни нет источника с текстом: играй по аккордам выше. Свой текст можно добавить как свою песню.</p>
           <a v-if="song.source_url" :href="song.source_url" target="_blank" rel="noopener" class="lrow tap"><span class="m"><b>Открыть источник</b><small>{{ song.source_url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] }}</small></span><span class="chev">↗</span></a>
           <div v-if="entry" class="mine">
             <div class="sec-h">Моё</div>
