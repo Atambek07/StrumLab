@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capoFix, chordsIn, isBarre, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
+import { capoFix, chordKind, chordsIn, fingerMoves, fingering, isBarre, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
 
 describe('chords', () => {
   it('transposes like the backend', () => {
@@ -83,5 +83,23 @@ describe('как на сервере', () => {
   })
   it('подпись в квадратных скобках с сайта: [Вступление]:Bm G', () => {
     expect(toChordPro('[Вступление]:Bm G Em\n[Куплет 1]:\nAm    Dm\nСлова тут\n[Am]Своя строка')).toBe('# Вступление\n[Bm] [G] [Em]\n# Куплет 1\n[Am]Слова [Dm]тут\n[Am]Своя строка')
+  })
+  it('пальцы как в самоучителях', () => {
+    const F = (sh) => fingering(sh).fingers.join('')
+    expect([F('x02210'), F('x32010'), F('xx0232'), F('320003'), F('022100'), F('xx0231'), F('x21202'), F('xx3210')]).toEqual(['002310', '032010', '000132', '210003', '023100', '000231', '021304', '003210'])
+    expect(fingering('133211')).toEqual({ fingers: [1, 3, 4, 2, 1, 1], barre: { fret: 1, from: 0, to: 5 } })
+    expect(fingering('x24432')).toEqual({ fingers: [0, 1, 3, 4, 2, 1], barre: { fret: 2, from: 1, to: 5 } })
+    expect(fingering('xx0211')).toEqual({ fingers: [0, 0, 0, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } })
+    expect(fingering('xx0101').barre).toBeNull()
+  })
+  it('переход Am → Dm и Am → C: что делает каждый палец', () => {
+    expect(fingerMoves('x02210', 'xx0231').map((m) => m.finger + m.kind)).toEqual(['1move', '2move', '3move'])
+    expect(fingerMoves('x02210', 'x32010').map((m) => m.finger + m.kind)).toEqual(['1stay', '2stay', '3move'])
+    expect(fingerMoves('xx0232', 'xx0231').map((m) => m.finger + m.kind)).toEqual(['1move', '2move', '3stay']) // D → Dm: 1-й и 2-й меняются местами
+    // Em → Am: форма из 2-го и 3-го пальцев сдвигается на струну к тонким, 1-й палец добавляется
+    expect(fingerMoves('022000', 'x02210').map((m) => m.finger + m.kind + (m.to.string - (m.from?.string ?? m.to.string)))).toEqual(['1place0', '2move1', '3move1'])
+  })
+  it('описание аккорда', () => {
+    expect([chordKind('Am').type, chordKind('C').type, chordKind('E7').type, chordKind('Dm7b5').type, chordKind('A#m').type]).toEqual(['минор', 'мажор', 'септаккорд', 'полууменьшённый', 'минор'])
   })
 })
