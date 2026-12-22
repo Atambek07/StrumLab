@@ -118,7 +118,7 @@ def test_export_catalog(seeded, tmp_path):
     out = tmp_path / "catalog.json"
     call_command("export_catalog", out=str(out), verbosity=0)
     data = json.loads(out.read_text(encoding="utf-8"))
-    assert len(data["strums"]) == 9 and len(data["songs"]) >= 120
+    assert len(data["strums"]) == 11 and len(data["songs"]) >= 120
     assert {"title", "text", "strum", "is_popular"} <= set(data["songs"][0])
 
 
