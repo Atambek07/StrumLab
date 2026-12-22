@@ -81,4 +81,7 @@ describe('как на сервере', () => {
     expect(toChordPro('Esus E Esus E').startsWith('#')).toBe(false)
     expect(toChordPro('Bridge Am G')).toBe('# Bridge\n[Am] [G]')
   })
+  it('подпись в квадратных скобках с сайта: [Вступление]:Bm G', () => {
+    expect(toChordPro('[Вступление]:Bm G Em\n[Куплет 1]:\nAm    Dm\nСлова тут\n[Am]Своя строка')).toBe('# Вступление\n[Bm] [G] [Em]\n# Куплет 1\n[Am]Слова [Dm]тут\n[Am]Своя строка')
+  })
 })

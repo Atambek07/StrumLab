@@ -24,6 +24,7 @@ _SPLIT = re.compile(r"^([A-H])(#|b)?(.*)$")
 _BRACKET = re.compile(r"\[([^\]]+)\]")
 _LABEL = re.compile(r"^\s*[^\s\[].{0,30}:\s*$")
 _LABELED_CHORDS = re.compile(r"^\s*([^\s\[][^:]{0,30}):\s+(\S.*)$")  # «Intro: Am Dm»
+_BRACKET_LABEL = re.compile(r"^\s*\[([^\]]+)\]\s*:?\s*(.*)$")
 _PART_EN = re.compile(r"^(bridge|chorus|coda|break|ending|end|fill)$", re.I)  # подписи с A–H; «Esus E» — не подпись
 _PREFIX_LABEL = re.compile(r"^\s*([^\W\d_]{2,20})\s+(\S.*)$")  # «intro Am D Am D»
 
@@ -93,6 +94,14 @@ def to_chordpro(raw: str) -> str:
     while i < len(lines):
         line = lines[i]
         nxt = lines[i + 1] if i + 1 < len(lines) else None
+        br = _BRACKET_LABEL.match(line)  # amdm: «[Припев]:Am F» — подпись в скобках, не аккорд
+        if br and not clean_chord(br.group(1).strip()):
+            out.append("# " + br.group(1).strip())
+            rest = br.group(2)
+            if rest.strip():
+                out.append(_bracket_line(rest) if is_chord_line(rest) else rest)
+            i += 1
+            continue
         lab = _LABELED_CHORDS.match(line)
         if lab and not is_chord_line(line) and is_chord_line(lab.group(2)):
             out.append("# " + lab.group(1).strip())

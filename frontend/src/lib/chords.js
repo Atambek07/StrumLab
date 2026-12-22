@@ -62,6 +62,12 @@ export function toChordPro(raw) {
   const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
   for (let i = 0; i < L.length; i++) {
     const l = L[i], next = L[i + 1]
+    const br = l.match(/^\s*\[([^\]]+)\]\s*:?\s*(.*)$/) // amdm: «[Припев]:Am F» — подпись в скобках, не аккорд
+    if (br && !cleanChord(br[1].trim())) {
+      out.push('# ' + br[1].trim())
+      if (br[2].trim()) out.push(isChordLine(br[2]) ? bracketLine(br[2]) : br[2])
+      continue
+    }
     const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
     if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), bracketLine(lab[2])); continue }
     const pre = l.match(/^\s*(\p{L}{2,20})\s+(\S.*)$/u) // «intro Am D Am D» — подпись без двоеточия

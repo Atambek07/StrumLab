@@ -102,3 +102,7 @@ def test_label_without_colon():
 def test_unknown_chord_at_line_start_is_not_a_label():
     assert not to_chordpro("Esus E Esus E").startswith("#")
     assert to_chordpro("Bridge Am G") == "# Bridge\n[Am] [G]"
+
+
+def test_bracketed_label_from_site():
+    assert to_chordpro("[Вступление]:Bm G Em\n[Куплет 1]:\nAm    Dm\nСлова тут\n[Am]Своя строка") == "# Вступление\n[Bm] [G] [Em]\n# Куплет 1\n[Am]Слова [Dm]тут\n[Am]Своя строка"
