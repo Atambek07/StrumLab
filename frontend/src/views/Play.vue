@@ -59,7 +59,8 @@ function tick(t) {
 onMounted(async () => {
   try {
     song.value = await getSong(route.params.id)
-    if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
+    const slug = p.settings.strums?.[route.params.id] || song.value.strum // свой выбор боя со страницы песни
+    if (slug) strum.value = (await getStrums()).find((s) => s.slug === slug) || null
   } catch (e) { error.value = e.message }
   await nextTick(); last = performance.now(); raf = requestAnimationFrame(tick)
   try { if ('wakeLock' in navigator) { wake.value = await navigator.wakeLock.request('screen'); wakeOk.value = true } } catch (e) { console.warn('Экран может погаснуть', e) }
