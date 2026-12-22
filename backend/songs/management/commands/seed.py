@@ -78,6 +78,6 @@ class Command(BaseCommand):
                 Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
                     language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True,
                     level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
-                    strum_source=Song.StrumSource.SUGGESTED))  # бой «шестёрка» — предложение, в источниках боя нет
+                    strum_source=s.get("strum_source", Song.StrumSource.SUGGESTED)))  # «source» — бой указан на странице источника, иначе «шестёрка» как предложение
         self.stdout.write(self.style.SUCCESS(
             f"Аккордов {Chord.objects.count()}, боёв {StrumPattern.objects.count()}, песен в каталоге {Song.objects.filter(owner=None).count()}"))
