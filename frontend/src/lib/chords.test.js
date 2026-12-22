@@ -102,4 +102,10 @@ describe('как на сервере', () => {
   it('описание аккорда', () => {
     expect([chordKind('Am').type, chordKind('C').type, chordKind('E7').type, chordKind('Dm7b5').type, chordKind('A#m').type]).toEqual(['минор', 'мажор', 'септаккорд', 'полууменьшённый', 'минор'])
   })
+  it('сетка боя: восьмые и шестнадцатые', async () => {
+    const { stepsPerBeat, strumCounts } = await import('./chords')
+    expect([stepsPerBeat('D-DU-UDU'), stepsPerBeat('D---D--UD-DUDU--'), stepsPerBeat('B-D-D-')]).toEqual([2, 4, 2])
+    expect(strumCounts('D---D--UD-DUDU--').slice(0, 5)).toEqual(['1', 'е', 'и', 'а', '2'])
+    expect(strumCounts('D---D--UD-DUDU--')).toHaveLength(16)
+  })
 })

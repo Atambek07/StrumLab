@@ -91,6 +91,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .strum .on span,.strum .on small{color:var(--accent-ink)}
 .strum.big span{font-size:30px}
 .strum.big div{padding:10px 0 6px}
+.strum.dense{gap:2px}.strum.dense div{min-width:0;border-radius:6px}.strum.dense span{font-size:14px}.strum.dense.big span{font-size:18px}.strum.dense small{font-size:9px}
 .box{background:var(--surface);border-radius:var(--r);padding:12px}
 .box h5{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .box h5 span{font-weight:500;color:var(--mute);font-size:12px}
