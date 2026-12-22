@@ -22,7 +22,7 @@ const router = useRouter(), auth = useAuth(), lib = useLibrary(), p = useProgres
 const q = kept.q, f = kept.f, res = kept.res
 const loading = ref(false), error = ref(''), listEl = ref(null)
 const CHIPS = [['no_barre', 'Без баре', 'ok'], ['my_chords', 'Мои аккорды'], ['easy', 'Легко']]
-const LANGS = [['ky', 'Кыргызские'], ['kk', 'Казахские'], ['ru', 'Русские'], ['en', 'Английские']]
+const LANGS = [['ky', 'Кыргызские'], ['kk', 'Казахские'], ['ru', 'Русские'], ['en', 'Английские'], ['other', 'Другие']]
 let t = 0, seq = 0
 
 async function run() {

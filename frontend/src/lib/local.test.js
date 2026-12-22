@@ -45,4 +45,9 @@ describe('офлайн-режим', () => {
     expect([r.created, r.statuses]).toEqual([1, 1])
     expect((await localApi('my/songs/'))[0].song.title).toBe('Своя')
   })
+  it('песня, убранная из каталога, не ломает «Мои песни» и экспорт', async () => {
+    localStorage.setItem('strumlab.local.v1', JSON.stringify({ seq: 100000, songs: [], sets: [], my: [{ id: 999999, song_id: 999999, status: 'learn' }, { id: 1, song_id: (await localApi('songs/?limit=1')).results[0].id, status: 'want' }] }))
+    expect((await localApi('my/songs/')).map((m) => m.status)).toEqual(['want'])
+    expect(exportData().statuses).toHaveLength(1)
+  })
 })
