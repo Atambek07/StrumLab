@@ -35,8 +35,8 @@ def test_catalog_is_public_and_filters(seeded):
 
     assert c.get("/api/songs/?popular=1&limit=500").data["count"] == Song.objects.filter(owner=None).count() >= 120
     no_barre = titles(c.get("/api/songs/?no_barre=1&limit=500"))
-    assert "Кукушка" in no_barre  # F заменяется на Fmaj7
-    assert "Звезда по имени Солнце" in no_barre
+    assert "Hallelujah" in no_barre  # F заменяется на Fmaj7
+    assert "What's Up" in no_barre
 
 
 def test_search_ignores_kyrgyz_letters(client):
@@ -72,17 +72,17 @@ def test_owner_isolation(client, seeded):
 
 
 def test_status_upsert_and_list_status(client, seeded):
-    song = Song.objects.get(title="Кукушка")
+    song = Song.objects.get(title="Мотылёк")
     assert client.post("/api/my/songs/", {"song_id": song.id, "status": "learn"}, format="json").status_code == 201
     assert client.post("/api/my/songs/", {"song_id": song.id, "status": "know"}, format="json").status_code == 200
-    r = client.get("/api/songs/?q=кукушка")
+    r = client.get("/api/songs/?q=мотылек")  # без «ё»
     assert r.data["results"][0]["my_status"] == "know"
 
 
 def test_my_chords_filter(client, seeded):
     client.put("/api/my/chords/", {"chords": ["Am", "C", "Dm", "G"]}, format="json")
-    assert "Звезда по имени Солнце" in titles(client.get("/api/songs/?my_chords=1"))
-    assert "Пачка сигарет" not in titles(client.get("/api/songs/?my_chords=1"))
+    assert "What's Up" in titles(client.get("/api/songs/?my_chords=1"))
+    assert "Алматы түні" not in titles(client.get("/api/songs/?my_chords=1"))  # нужен F
 
 
 def test_progress_streak_and_validation(client):
@@ -126,7 +126,7 @@ def test_kyrgyz_catalog(seeded):
     from songs.models import Song
 
     ky = Song.objects.filter(language="ky", owner=None)
-    assert ky.count() == 68
+    assert ky.count() == 125
     assert ky.filter(artist="Эрлан Андашев").count() == 7 and ky.filter(artist="Мирбек Атабеков").count() == 23
     # только аккорды и подписи частей, без слов песни
     assert all(line.startswith("#") or not line.replace("[", " ").replace("]", " ").split() or all(t[:1] in "ABCDEFGH" for t in line.replace("[", " ").replace("]", " ").split())
@@ -139,7 +139,8 @@ def test_hits_catalog_by_language(seeded):
     from songs.models import Song
 
     counts = {lang: Song.objects.filter(language=lang, owner=None).count() for lang in ("kk", "ru", "en")}
-    assert counts["kk"] == 65 and counts["ru"] >= 25 and counts["en"] >= 25
+    assert counts["kk"] == 65 and counts["ru"] == 18 and counts["en"] == 46
+    assert Song.objects.filter(owner=None, language="other").count() == 16  # Bella Ciao, Bésame mucho, Alors on danse…
     assert not Song.objects.filter(owner=None, strum=None).exists()
     assert all(s.source_url.startswith("https://") for s in Song.objects.filter(owner=None, language__in=["kk", "en"]))
     assert titles(APIClient().get("/api/songs/?lang=kk&q=козимнин")) == {"Көзімнің қарасы"}  # без казахской раскладки
@@ -150,5 +151,7 @@ def test_strum_from_source_pages(seeded):
     from songs.models import Song
 
     got = {s.title: (s.strum.slug, s.strum_source) for s in Song.objects.filter(owner=None, strum_source="source").select_related("strum")}
-    assert got["Владимирский централ"] == ("pick-8", "source") and got["Imagine"] == ("eight", "source") and len(got) == 8
-    assert Song.objects.filter(owner=None, strum_source="suggested").exclude(strum__slug="six").count() == 1  # «Группа крови» — бой Цоя
+    assert got["Белгісіз жан"] == ("pick-8", "source") and got["Imagine"] == ("eight", "source") and len(got) == 6
+    # остальные бои — предложение по ритму песни, а не «шестёрка» всем подряд
+    sug = {s.title: s.strum.slug for s in Song.objects.filter(owner=None, strum_source="suggested").exclude(strum__slug="six").select_related("strum")}
+    assert sug["Bamboleo"] == "six-mute" and sug["House of the Rising Sun"] == "pick-6" and sug["Blinding Lights"] == "eight" and len(sug) >= 45

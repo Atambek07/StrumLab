@@ -32,7 +32,7 @@ def test_batch_dry_run_then_import(client):
 def test_export_restore_roundtrip(client):
     call_command("seed", verbosity=0)
     client.post("/api/my/import/", {"chordpro": BATCH}, format="json")
-    client.post("/api/my/songs/", {"song_id": Song.objects.get(title="Кукушка").id, "status": "know", "notes": "капо 2"}, format="json")
+    client.post("/api/my/songs/", {"song_id": Song.objects.get(title="Мотылёк").id, "status": "know", "notes": "капо 2"}, format="json")
     client.put("/api/my/chords/", {"chords": ["Am", "G"]}, format="json")
     client.patch("/api/my/progress/", {"road": ["tune"], "best": {"Am-Em": 31}, "practice": {"2026-12-17": 600}, "trainer_log": [["2026-12-17", "Am-Em", 31]]}, format="json")
     dump = client.get("/api/my/export/").data
@@ -42,7 +42,7 @@ def test_export_restore_roundtrip(client):
     r = other.post("/api/my/import/", {"export": dump}, format="json")
     assert r.status_code == 201 and r.data["created"] == 2
     mine = {m["song"]["title"]: m for m in other.get("/api/my/songs/").data}
-    assert mine["Кукушка"]["status"] == "know" and mine["Кукушка"]["notes"] == "капо 2"
+    assert mine["Мотылёк"]["status"] == "know" and mine["Мотылёк"]["notes"] == "капо 2"
     assert set(other.get("/api/my/chords/").data["chords"]) == {"Am", "G"}
     p = other.get("/api/my/progress/").data
     assert p["road"] == ["tune"] and p["best"] == {"Am-Em": 31}
