@@ -24,6 +24,7 @@ _SPLIT = re.compile(r"^([A-H])(#|b)?(.*)$")
 _BRACKET = re.compile(r"\[([^\]]+)\]")
 _LABEL = re.compile(r"^\s*[^\s\[].{0,30}:\s*$")
 _LABELED_CHORDS = re.compile(r"^\s*([^\s\[][^:]{0,30}):\s+(\S.*)$")  # «Intro: Am Dm»
+_PART_EN = re.compile(r"^(bridge|chorus|coda|break|ending|end|fill)$", re.I)  # подписи с A–H; «Esus E» — не подпись
 _PREFIX_LABEL = re.compile(r"^\s*([^\W\d_]{2,20})\s+(\S.*)$")  # «intro Am D Am D»
 
 
@@ -97,6 +98,7 @@ def to_chordpro(raw: str) -> str:
             out.append("# " + lab.group(1).strip())
             out.append(_bracket_line(lab.group(2)))
         elif (pre := _PREFIX_LABEL.match(line)) and not clean_chord(pre.group(1)) and is_chord_line(pre.group(2)) \
+                and (not re.match(r"[A-H]", pre.group(1)) or _PART_EN.match(pre.group(1))) \
                 and sum(1 for t in pre.group(2).split() if clean_chord(t)) >= 2:
             out.append("# " + pre.group(1))
             out.append(_bracket_line(pre.group(2)))

@@ -56,6 +56,8 @@ const FILLER = /^(\||-|–|\(?[xх×]\d+\)?|\(?\d+[xх×]\)?)$/i
 export const isChordLine = (l) => { const t = l.trim().split(/\s+/).filter((x) => x && !FILLER.test(x)); return t.length > 0 && t.every(cleanChord) }
 const bracketLine = (l) => l.trim().split(/\s+/).map(cleanChord).filter(Boolean).map((c) => '[' + c + ']').join(' ')
 
+// Подписи частей с A–H: иначе «Esus E Esus E» стало бы подписью и аккорд Esus пропал бы.
+const PART_EN = /^(bridge|chorus|coda|break|ending|end|fill)$/i
 export function toChordPro(raw) {
   const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
   for (let i = 0; i < L.length; i++) {
@@ -63,7 +65,7 @@ export function toChordPro(raw) {
     const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
     if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), bracketLine(lab[2])); continue }
     const pre = l.match(/^\s*(\p{L}{2,20})\s+(\S.*)$/u) // «intro Am D Am D» — подпись без двоеточия
-    if (pre && !cleanChord(pre[1]) && isChordLine(pre[2]) && pre[2].split(/\s+/).filter(cleanChord).length >= 2) { out.push('# ' + pre[1], bracketLine(pre[2])); continue }
+    if (pre && !cleanChord(pre[1]) && (!/^[A-H]/.test(pre[1]) || PART_EN.test(pre[1])) && isChordLine(pre[2]) && pre[2].split(/\s+/).filter(cleanChord).length >= 2) { out.push('# ' + pre[1], bracketLine(pre[2])); continue }
     if (/^\s*[^\s[].{0,30}:\s*$/.test(l) && !isChordLine(l)) { out.push('# ' + l.trim().slice(0, -1)); continue }
     if (isChordLine(l) && next != null && next.trim() && !isChordLine(next)) {
       let t = next

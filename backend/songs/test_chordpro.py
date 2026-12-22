@@ -97,3 +97,8 @@ def test_site_chord_spellings():
 
 def test_label_without_colon():
     assert to_chordpro("intro Am D Am D\nПроигрыш Am E\nАй Am\nМен сени сүйөм") == "# intro\n[Am] [D] [Am] [D]\n# Проигрыш\n[Am] [E]\nАй Am\nМен сени сүйөм"
+
+
+def test_unknown_chord_at_line_start_is_not_a_label():
+    assert not to_chordpro("Esus E Esus E").startswith("#")
+    assert to_chordpro("Bridge Am G") == "# Bridge\n[Am] [G]"

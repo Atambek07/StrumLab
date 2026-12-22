@@ -77,4 +77,8 @@ describe('как на сервере', () => {
   it('подпись части без двоеточия: intro Am D Am D', () => {
     expect(toChordPro('intro Am D Am D\nПроигрыш Am E\nАй Am\nМен сени сүйөм')).toBe('# intro\n[Am] [D] [Am] [D]\n# Проигрыш\n[Am] [E]\nАй Am\nМен сени сүйөм')
   })
+  it('незнакомый аккорд в начале строки не становится подписью', () => {
+    expect(toChordPro('Esus E Esus E').startsWith('#')).toBe(false)
+    expect(toChordPro('Bridge Am G')).toBe('# Bridge\n[Am] [G]')
+  })
 })
