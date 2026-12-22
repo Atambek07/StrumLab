@@ -126,7 +126,11 @@ def test_kyrgyz_catalog(seeded):
     from songs.models import Song
 
     ky = Song.objects.filter(language="ky", owner=None)
-    assert ky.count() == 47
+    assert ky.count() == 68
+    assert ky.filter(artist="Эрлан Андашев").count() == 7 and ky.filter(artist="Мирбек Атабеков").count() == 23
+    # только аккорды и подписи частей, без слов песни
+    assert all(line.startswith("#") or not line.replace("[", " ").replace("]", " ").split() or all(t[:1] in "ABCDEFGH" for t in line.replace("[", " ").replace("]", " ").split())
+               for s in ky for line in s.text.splitlines())
     assert all(s.source_url.startswith("https://") and s.chords for s in ky)
     assert titles(APIClient().get("/api/songs/?lang=ky&q=колдун")) == {"Көлдүн үстү"}  # без кыргызской раскладки
 
