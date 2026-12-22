@@ -172,6 +172,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
           </button>
         </div>
         <div class="cds"><ChordDiagram v-for="c in shown" :key="c" :name="c" :h="p.settings.h" /></div>
+        <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить аккорды на слух</router-link>
         <div v-if="strum" class="song-strum"><StrumRow :pattern="strum.steps" :active="step" /><button class="mini tap" :aria-label="beat.state.on ? 'Остановить бой' : 'Послушать бой'" @click="toggleBeat"><Icon :name="beat.state.on ? 'pause' : 'play'" /></button></div>
         <div class="scroll song-scroll">
           <LyricsView :text="song.text" :map="map" :h="p.settings.h" />

@@ -19,6 +19,7 @@ const routes = [
   { path: '/chords', component: () => import('./views/Chords.vue'), meta: { title: 'Аккорды', depth: 1 } },
   { path: '/lessons/:kind', component: () => import('./views/Lessons.vue'), meta: { title: 'Уроки', depth: 1 } },
   { path: '/lesson/:id', component: () => import('./views/Lesson.vue'), meta: { title: 'Урок', depth: 2 } },
+  { path: '/check/:chord?', component: () => import('./views/Check.vue'), meta: { title: 'Проверка на слух', depth: 2 } },
   { path: '/trainer/:pair', component: () => import('./views/Trainer.vue'), meta: { title: 'Тренажёр', depth: 2 } },
   { path: '/sets', component: () => import('./views/Setlists.vue'), meta: { title: 'Сет-листы', depth: 1 } },
   { path: '/set/:id', component: () => import('./views/Setlist.vue'), meta: { title: 'Сет-лист', depth: 2 } },
