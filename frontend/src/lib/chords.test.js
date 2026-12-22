@@ -108,4 +108,15 @@ describe('как на сервере', () => {
     expect(strumCounts('D---D--UD-DUDU--').slice(0, 5)).toEqual(['1', 'е', 'и', 'а', '2'])
     expect(strumCounts('D---D--UD-DUDU--')).toHaveLength(16)
   })
+  it('песня по частям: по подписям и по пустым строкам', async () => {
+    const { songParts } = await import('./chords')
+    expect(songParts('# Куплет\n[Am]раз [Dm]два\n\n# Припев\n[C]три [G]четыре').map((p) => [p.name, p.chords.join(' ')])).toEqual([['Куплет', 'Am Dm'], ['Припев', 'C G']])
+    expect(songParts('[Am]раз\n[Dm]два\n\n[C]три\n\n# Пусто').map((p) => [p.name, p.chords.join(' ')])).toEqual([['Часть 1', 'Am Dm'], ['Часть 2', 'C']])
+  })
+  it('трудные переходы: баре и переставить все пальцы — труднее, чем «два пальца на месте»', async () => {
+    const { hardMoves, moveCost } = await import('./chords')
+    expect(moveCost('Am', 'C')).toBeLessThan(moveCost('Am', 'Dm'))
+    expect(moveCost('C', 'F')).toBeGreaterThan(moveCost('Am', 'Dm'))
+    expect(hardMoves('[Am]а [C]б [Am]в [F]г [C]д').map((m) => m.a + '→' + m.b)[0]).toBe('Am→F')
+  })
 })

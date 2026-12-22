@@ -163,6 +163,21 @@ async function loadFull() {
   try { withText(song.value, await loadText(song.value.source_url)) } catch (e) { fullError.value = e.message } finally { fetchingFull.value = false }
 }
 watch(fullSite, (site) => { if (site && !fetchingFull.value && !fullError.value) loadFull() }, { immediate: true })
+// «Исправить аккорды»: своя копия песни из каталога (с полным текстом, если он загружен) и сразу редактор.
+// Статус и заметки переходят на копию, чтобы песня не была в «Моих» дважды.
+const myCopy = computed(() => song.value && !song.value.is_own && lib.my.find((m) => m.song.is_own && m.song.title === song.value.title && m.song.artist === song.value.artist)?.song)
+const forking = ref(false)
+async function fork() {
+  const s = song.value
+  forking.value = true
+  try {
+    const own = await lib.createOwn({ title: s.title, artist: s.artist, raw: s.text, language: s.language, source_url: s.source_url, strum: strum.value?.slug || s.strum, strum_source: s.strum_source, capo: capo.value, bpm: s.bpm })
+    const old = entry.value, mine = lib.my.find((m) => m.song.id === own.id)
+    if (old && mine) { await lib.update(mine.id, { status: old.status, notes: old.notes, transpose: shift.value }); await lib.remove(old.id) }
+    toast('Своя версия создана: исправь аккорды и сохрани')
+    router.replace(`/song/${own.id}/edit`)
+  } catch (e) { toast(e.message) } finally { forking.value = false }
+}
 const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { shift: shift.value, capo: capo.value } })
 </script>
 
@@ -193,7 +208,8 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
           </button>
         </div>
         <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
-        <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить аккорды на слух</router-link>
+        <div class="song-links"><router-link :to="{ path: `/song/${song.id}/learn`, query: { shift } }" class="chk-link tap"><Icon name="study" />Учить по частям</router-link>
+          <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link></div>
         <label class="strum-pick"><span>Бой</span>
           <select class="inp" :value="strum?.slug || ''" aria-label="Бой для этой песни" @change="pickStrum($event.target.value)">
             <option v-if="!song.strum" value="">Не выбран</option>
@@ -209,6 +225,8 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
             <button class="ghost-btn tap" @click="loadFull">Загрузить текст ещё раз</button>
           </template>
           <p v-if="song.is_popular && !song.full && !fullSite" class="prose">У этой песни нет источника с текстом: играй по аккордам выше. Свой текст можно добавить как свою песню.</p>
+          <router-link v-if="myCopy" :to="`/song/${myCopy.id}`" class="lrow tap"><span class="m"><b>У тебя есть своя версия</b><small>с твоими исправлениями аккордов</small></span><span class="chev">›</span></router-link>
+          <button v-else-if="!song.is_own && !song.web" class="ghost-btn tap" :disabled="forking" style="align-self:flex-start" @click="fork">{{ forking ? '…' : 'Исправить аккорды' }}</button>
           <a v-if="song.source_url" :href="song.source_url" target="_blank" rel="noopener" class="lrow tap"><span class="m"><b>Открыть источник</b><small>{{ song.source_url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] }}</small></span><span class="chev">↗</span></a>
           <div v-if="entry" class="mine">
             <div class="sec-h">Моё</div>
@@ -234,6 +252,6 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       </template>
     </div>
     <button v-if="song" class="cta tap" @click="play"><Icon name="play" />Играть</button>
-    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="nextOf(sheet)" :h="p.settings.h" @close="router.back()" />
+    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="route.query.to || nextOf(sheet)" :h="p.settings.h" @close="router.back()" />
   </section>
 </template>

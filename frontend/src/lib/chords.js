@@ -174,6 +174,38 @@ export function chordKind(name) {
   return k ? { type: k[1], mood: k[2] } : { type: 'аккорд', mood: '' }
 }
 
+// Песня по частям для разучивания: подпись «# Припев» начинает часть, без подписей — блоки между пустыми строками.
+// [{ name, text, chords }] — chords по порядку игры (каждый аккорд — такт).
+export function songParts(text) {
+  const parts = []
+  let cur = null
+  const open = (name) => { cur = { name, lines: [] }; parts.push(cur) }
+  for (const line of (text || '').split('\n')) {
+    if (line.startsWith('#')) { open(line.slice(1).trim()); continue }
+    if (!line.trim()) { if (cur?.lines.length) cur = null; continue }
+    if (!cur) open('')
+    cur.lines.push(line)
+  }
+  let k = 0
+  return parts.map((p) => ({ name: p.name || `Часть ${++k}`, text: p.lines.join('\n'), chords: [...p.lines.join('\n').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim()).filter((c) => CHORD_RE.test(c)) }))
+    .filter((p) => p.chords.length)
+}
+
+// Насколько трудно перейти с a на b: сколько пальцев переставлять, плюс баре. Для «трудных переходов песни».
+export function moveCost(a, b) {
+  const sa = shapeOf(normalize(a)), sb = shapeOf(normalize(b))
+  if (!sa || !sb || a === b) return 0
+  const w = { move: 2, place: 1, slide: 1, lift: 0, stay: 0 }
+  return fingerMoves(sa, sb).reduce((s, m) => s + w[m.kind], 0) + (isBarre(b) ? 3 : 0)
+}
+// Три самых трудных перехода песни (по порядку игры, без повторов пар).
+export function hardMoves(text, map = (c) => c, n = 3) {
+  const seq = chordsSeq(text).map(map), seen = new Map()
+  for (let i = 1; i < seq.length; i++) if (seq[i] !== seq[i - 1]) seen.set(seq[i - 1] + '→' + seq[i], [seq[i - 1], seq[i]])
+  return [...seen.values()].map(([a, b]) => ({ a, b, cost: moveCost(a, b) })).filter((x) => x.cost > 0).sort((x, y) => y.cost - x.cost).slice(0, n)
+}
+const chordsSeq = (text) => [...(text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim()).filter((c) => CHORD_RE.test(c))
+
 export const STRUM_SYM = { D: '↓', U: '↑', X: '×', B: 'Б', '-': '·', 1: '1', 2: '2', 3: '3' }
 // Ударов на долю: бой из 16 ячеек — шестнадцатые (восьмёрка: два длинных удара и частые), иначе восьмые.
 export const stepsPerBeat = (p) => (p.length === 16 ? 4 : 2)
