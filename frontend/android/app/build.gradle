@@ -7,14 +7,20 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Ключ подписи релиза лежит вне репозитория. Путь можно переопределить переменной STRUMLAB_KEYSTORE_PROPS.
+// Без ключа Android не поставит обновление поверх старой версии, а песни пользователя хранятся в приложении.
+def keystoreProps = new Properties()
+def keystorePropsFile = file(System.getenv("STRUMLAB_KEYSTORE_PROPS") ?: "${System.getProperty('user.home')}/Workspace/08_PERSONAL_AND_FINANCE/01_Keys/strumlab-android-keystore.properties")
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+
 android {
     namespace = "kg.strumlab.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "kg.strumlab.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 10
-        versionName "1.6.1"
+        versionCode 11
+        versionName "1.7.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,10 +28,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystoreProps['storeFile']) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false // сжатие кода могло вырезать плагин PageKeys, а размер APK и так небольшой
+            signingConfig keystoreProps['storeFile'] ? signingConfigs.release : null
         }
     }
 }
