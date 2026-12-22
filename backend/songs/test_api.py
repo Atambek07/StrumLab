@@ -126,7 +126,7 @@ def test_kyrgyz_catalog(seeded):
     from songs.models import Song
 
     ky = Song.objects.filter(language="ky", owner=None)
-    assert ky.count() == 125
+    assert ky.count() == 128
     assert ky.filter(artist="Эрлан Андашев").count() == 7 and ky.filter(artist="Мирбек Атабеков").count() == 23
     # только аккорды и подписи частей, без слов песни
     assert all(line.startswith("#") or not line.replace("[", " ").replace("]", " ").split() or all(t[:1] in "ABCDEFGH" for t in line.replace("[", " ").replace("]", " ").split())

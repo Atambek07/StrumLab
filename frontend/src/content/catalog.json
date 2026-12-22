@@ -4178,6 +4178,51 @@
    "level": "easy",
    "is_popular": true,
    "source_url": "https://mychords.net/ru/era/266682-era-duba-kylam.html"
+  },
+  {
+   "id": 307,
+   "title": "Сен барда",
+   "artist": "Акжолтой Канат уулу",
+   "language": "ky",
+   "key": "A",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Куплет\n[A] [F#m] [Bm] [E]\n[A] [F#m] [Bm] [E]\n[C#m] [F#m]\n# Припев\n[Bm] [E] [A] [F#m]\n[Bm] [E] [A] [F#m]\n[Bm] [E] [A] [F#m]\n[Bm] [E] [A]",
+   "level": "hard",
+   "is_popular": true,
+   "source_url": "https://mychords.net/ru/akzholtoj-kanatbek-uulu/186461-akzholtoj-kanatbek-uulu-sen-barda.html"
+  },
+  {
+   "id": 308,
+   "title": "Деңиздеги",
+   "artist": "Акжолтой Канат уулу",
+   "language": "ky",
+   "key": "Am7",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Вся песня\n[Am7] [Bm7] [Em] [Am7]\n[Bm7] [Em] [Am7] [Bm7]\n[Em] [Am7] [Bm7] [Em]\n[Am7] [Bm7] [Em] [Em]\n[Am7] [Bm7] [Em] [Am7]\n[Bm7] [Em] [Am7] [Bm7]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": "https://mychords.net/ru/akzholtoj-kanatbek-uulu/197413-akzholtoj-kanatbek-uulu-deizdegi.html"
+  },
+  {
+   "id": 309,
+   "title": "Сен менин периңсиң",
+   "artist": "Акжолтой Канат уулу",
+   "language": "ky",
+   "key": "Am",
+   "capo": 0,
+   "bpm": null,
+   "strum": "six",
+   "strum_source": "suggested",
+   "text": "# Вся песня\n[Am] [Bm] [Em] [Bm]\n[Em] [Bm7]",
+   "level": "easy",
+   "is_popular": true,
+   "source_url": "https://mychords.net/ru/akzholtoj-kanatbek-uulu/283418-akzholtoy-kanatbek-uulu-sen-menin-perimsing.html"
   }
  ]
 }
