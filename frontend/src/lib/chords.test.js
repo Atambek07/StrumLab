@@ -68,4 +68,17 @@ describe('как на сервере', () => {
     expect([b.title, b.text, b.chords]).toEqual(['Вторая', '# Куплет\n[Am]Слова [Dm]тут', ['Am', 'Dm']])
     expect(splitSongs('\nAm  G\nпросто текст')[0].title).toBe('')
   })
+  it('аккорды с сайтов: Dm7-5, (G), x2 и | в строке аккордов', () => {
+    const raw = 'intro: Cm G# Fm  G\n Cm      Fm\nЖамгыр төктү\n Dm7-5     G           Cm (G)\nБет алдымдан шамал согуп.\n| Am | C+ | x2\nслова'
+    expect(toChordPro(raw)).toBe('# intro\n[Cm] [G#] [Fm] [G]\nЖ[Cm]амгыр тө[Fm]ктү\nБ[Dm7b5]ет алдымда[G]н шамал согу[Cm]п. [G]\nсл[Am]ова  [Caug]')
+    expect(chordsIn(toChordPro(raw))).toEqual(['Cm', 'G#', 'Fm', 'G', 'Dm7b5', 'Am', 'Caug'])
+    expect(toChordPro('Мен (сен) - биз')).toBe('Мен (сен) - биз')
+  })
+  it('подпись части без двоеточия: intro Am D Am D', () => {
+    expect(toChordPro('intro Am D Am D\nПроигрыш Am E\nАй Am\nМен сени сүйөм')).toBe('# intro\n[Am] [D] [Am] [D]\n# Проигрыш\n[Am] [E]\nАй Am\nМен сени сүйөм')
+  })
+  it('незнакомый аккорд в начале строки не становится подписью', () => {
+    expect(toChordPro('Esus E Esus E').startsWith('#')).toBe(false)
+    expect(toChordPro('Bridge Am G')).toBe('# Bridge\n[Am] [G]')
+  })
 })

@@ -24,6 +24,8 @@ _SPLIT = re.compile(r"^([A-H])(#|b)?(.*)$")
 _BRACKET = re.compile(r"\[([^\]]+)\]")
 _LABEL = re.compile(r"^\s*[^\s\[].{0,30}:\s*$")
 _LABELED_CHORDS = re.compile(r"^\s*([^\s\[][^:]{0,30}):\s+(\S.*)$")  # «Intro: Am Dm»
+_PART_EN = re.compile(r"^(bridge|chorus|coda|break|ending|end|fill)$", re.I)  # подписи с A–H; «Esus E» — не подпись
+_PREFIX_LABEL = re.compile(r"^\s*([^\W\d_]{2,20})\s+(\S.*)$")  # «intro Am D Am D»
 
 
 def split_chord(name: str):
@@ -65,9 +67,22 @@ def chords_in(text: str) -> list[str]:
     return list(seen)
 
 
+_FILLER = re.compile(r"^(\||-|–|\(?[xх×]\d+\)?|\(?\d+[xх×]\)?)$", re.I)  # | - x2 (х2)
+
+
+def clean_chord(token: str) -> str | None:
+    """Как пишут на сайтах → как у нас: (G) → G, Dm7-5 → Dm7b5, C+ → Caug. Не аккорд → None."""
+    c = re.sub(r"\+5?$", "aug", re.sub(r"-5$", "b5", re.sub(r"^\((.+)\)$", r"\1", token)))
+    return c if CHORD_RE.match(c) else None
+
+
 def is_chord_line(line: str) -> bool:
-    tokens = line.split()
-    return bool(tokens) and all(CHORD_RE.match(t) for t in tokens)
+    tokens = [t for t in line.split() if not _FILLER.match(t)]
+    return bool(tokens) and all(clean_chord(t) for t in tokens)
+
+
+def _bracket_line(line: str) -> str:
+    return " ".join(f"[{c}]" for c in map(clean_chord, line.split()) if c)
 
 
 def to_chordpro(raw: str) -> str:
@@ -81,19 +96,26 @@ def to_chordpro(raw: str) -> str:
         lab = _LABELED_CHORDS.match(line)
         if lab and not is_chord_line(line) and is_chord_line(lab.group(2)):
             out.append("# " + lab.group(1).strip())
-            out.append(" ".join(f"[{c}]" for c in lab.group(2).split()))
+            out.append(_bracket_line(lab.group(2)))
+        elif (pre := _PREFIX_LABEL.match(line)) and not clean_chord(pre.group(1)) and is_chord_line(pre.group(2)) \
+                and (not re.match(r"[A-H]", pre.group(1)) or _PART_EN.match(pre.group(1))) \
+                and sum(1 for t in pre.group(2).split() if clean_chord(t)) >= 2:
+            out.append("# " + pre.group(1))
+            out.append(_bracket_line(pre.group(2)))
         elif _LABEL.match(line) and not is_chord_line(line):
             out.append("# " + line.strip()[:-1])
         elif is_chord_line(line) and nxt is not None and nxt.strip() and not is_chord_line(nxt):
             text = nxt
             for m in reversed(list(re.finditer(r"\S+", line))):
-                c = m.start()
+                ch, c = clean_chord(m.group(0)), m.start()
+                if not ch:
+                    continue
                 text = text.ljust(c)
-                text = text[:c] + "[" + m.group(0) + "]" + text[c:]
+                text = text[:c] + "[" + ch + "]" + text[c:]
             out.append(text.rstrip())
             i += 1
         elif is_chord_line(line):
-            out.append(" ".join(f"[{c}]" for c in line.split()))
+            out.append(_bracket_line(line))
         else:
             out.append(line)
         i += 1

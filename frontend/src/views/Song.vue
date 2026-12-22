@@ -9,8 +9,9 @@ import SegControl from '../components/SegControl.vue'
 import StrumRow from '../components/StrumRow.vue'
 import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
-import { getSong, getStrums } from '../lib/cache'
-import { SUBS, capoFix, isBarre, showName, substitute, transpose } from '../lib/chords'
+import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
+import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
+import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
 import { toast } from '../lib/toast'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
@@ -25,7 +26,7 @@ const beat = createBeat(), step = ref(-1)
 async function load() {
   error.value = ''; loading.value = true
   try {
-    song.value = await getSong(route.params.id)
+    song.value = route.params.id === 'web' ? await webSong(route.query.url) : await getSong(route.params.id)
     shift.value = entry.value?.transpose || 0
     capoAdd.value = entry.value?.capo != null ? entry.value.capo - song.value.capo : 0
     notes.value = entry.value?.notes || ''
@@ -33,6 +34,16 @@ async function load() {
     if (entry.value) lib.update(entry.value.id, { last_opened: new Date().toISOString() }).catch((e) => console.warn('Не отметил открытие', e))
     if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
   } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message } finally { loading.value = false }
+}
+// Песня из поиска по сайтам: показываем сразу, в «Мои» сохраняется, когда выбираешь статус.
+async function webSong(url) {
+  const kept = peekSong('web')
+  if (kept?.source_url === url) return kept
+  const s = await fetchSong(url || ''), text = toChordPro(s.text), chords = chordsIn(text)
+  const out = { id: 'web', web: true, full: true, title: s.title || 'Без названия', artist: s.artist, text, chords, key: chords[0] || '', capo: 0, bpm: null,
+    strum: 'six', strum_source: 'suggested', language: guessLang(s.text), source_url: s.source_url, is_own: false, has_barre: needsBarre(chords), difficulty: difficulty(text) }
+  putSong('web', out)
+  return out
 }
 load()
 
@@ -62,7 +73,18 @@ watch([shift, capoAdd], () => {
 const statusOpts = [{ value: 'want', label: 'Хочу' }, { value: 'learn', label: 'Учу' }, { value: 'know', label: 'Умею' }]
 async function setStatus(v) {
   if (!auth.user) return router.push('/login')
+  if (song.value.web) return saveWeb(v)
   try { await lib.setStatus(song.value.id, v); toast(`«${song.value.title}»: ${{ want: 'хочу выучить', learn: 'учу', know: 'умею' }[v]}`) } catch (e) { toast(e.message) }
+}
+async function saveWeb(status) {
+  const s = song.value
+  try {
+    const own = await lib.createOwn({ title: s.title, artist: s.artist, raw: s.text, language: s.language, source_url: s.source_url, strum: s.strum, strum_source: 'suggested', capo: capo.value })
+    const row = await lib.setStatus(own.id, status)
+    if (shift.value) await lib.update(row.id, { transpose: shift.value })
+    toast(`«${s.title}» сохранена в «Мои песни»`)
+    router.replace(`/song/${own.id}`)
+  } catch (e) { toast(e.message) }
 }
 function toggleBeat() {
   if (beat.state.on) { beat.stop(); step.value = -1; return }
@@ -110,6 +132,16 @@ async function share() {
 }
 const printSong = () => window.print()
 const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
+// Каталог хранит только аккорды; полный текст грузим с сайта-источника по кнопке. Живёт в кэше до перезапуска, никуда не сохраняется.
+const fullSite = computed(() => song.value && !song.value.is_own && !song.value.full && siteOf(song.value.source_url))
+const fetchingFull = ref(false)
+async function loadFull() {
+  fetchingFull.value = true
+  try {
+    const text = toChordPro((await fetchSong(song.value.source_url)).text)
+    Object.assign(song.value, { text, chords: chordsIn(text), full: true })
+  } catch (e) { toast(e.message) } finally { fetchingFull.value = false }
+}
 const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { shift: shift.value, capo: capo.value } })
 </script>
 
@@ -130,6 +162,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
           <div><small>Темп</small><b>{{ song.bpm || strum?.default_bpm || '—' }}</b></div>
         </div>
         <SegControl :options="statusOpts" :model-value="entry?.status" label="Статус песни" @update:model-value="setStatus" />
+        <p v-if="song.web" class="prose">Песня с {{ siteOf(song.source_url) }}. Выбери статус, и она сохранится в «Мои песни».</p>
         <div class="tools">
           <div class="step"><button class="tap" aria-label="На полтона ниже" @click="shift = Math.max(shift - 1, -6)"><span>−</span></button><b>{{ shift > 0 ? '+' : '' }}{{ shift }}</b><button class="tap" aria-label="На полтона выше" @click="shift = Math.min(shift + 1, 6)"><span>+</span></button></div>
           <button class="hint tap" @click="hint">
@@ -139,10 +172,12 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
           </button>
         </div>
         <div class="cds"><ChordDiagram v-for="c in shown" :key="c" :name="c" :h="p.settings.h" /></div>
+        <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить аккорды на слух</router-link>
         <div v-if="strum" class="song-strum"><StrumRow :pattern="strum.steps" :active="step" /><button class="mini tap" :aria-label="beat.state.on ? 'Остановить бой' : 'Послушать бой'" @click="toggleBeat"><Icon :name="beat.state.on ? 'pause' : 'play'" /></button></div>
         <div class="scroll song-scroll">
           <LyricsView :text="song.text" :map="map" :h="p.settings.h" />
-          <p v-if="song.is_popular" class="prose">Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.</p>
+          <button v-if="fullSite" class="ghost-btn tap" :disabled="fetchingFull" @click="loadFull">{{ fetchingFull ? 'Гружу…' : `Показать текст с аккордами · ${fullSite}` }}</button>
+          <p v-if="song.is_popular && !song.full" class="prose">{{ fullSite ? 'Текст песни не храним в приложении: он загрузится с сайта-источника, нужен интернет.' : 'Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.' }}</p>
           <a v-if="song.source_url" :href="song.source_url" target="_blank" rel="noopener" class="lrow tap"><span class="m"><b>Открыть источник</b><small>{{ song.source_url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] }}</small></span><span class="chev">↗</span></a>
           <div v-if="entry" class="mine">
             <div class="sec-h">Моё</div>
