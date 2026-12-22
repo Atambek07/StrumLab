@@ -1,7 +1,7 @@
 <script>
 import { ref as keepRef } from 'vue'
 // Запрос, фильтры, результаты и прокрутка живут дольше экрана: «назад» из песни возвращает поиск как был.
-const kept = { q: keepRef(''), f: keepRef({ popular: true, lang: '', no_barre: false, my_chords: false, easy: false }), res: keepRef([]), top: 0 }
+const kept = { q: keepRef(''), f: keepRef({ popular: true, lang: '', no_barre: false, my_chords: false, easy: false }), res: keepRef([]), web: keepRef({ q: '', list: [] }), top: 0 }
 </script>
 
 <script setup>
@@ -16,6 +16,7 @@ import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
 import { useProgress } from '../stores/progress'
 import { showName } from '../lib/chords'
+import { searchSites } from '../lib/fromsite'
 
 const router = useRouter(), auth = useAuth(), lib = useLibrary(), p = useProgress()
 const q = kept.q, f = kept.f, res = kept.res
@@ -40,8 +41,20 @@ async function run() {
   } catch (e) { if (my === seq) error.value = e.message } finally { if (my === seq) loading.value = false }
 }
 watch([q, f], () => { clearTimeout(t); t = setTimeout(run, 250) }, { deep: true, immediate: true })
+
+// Любая песня: тот же запрос на amdm.ru и guitarsongs.club. Ждём, пока человек допечатает.
+const web = kept.web, webLoading = ref(false), webError = ref('')
+let wt = 0, wseq = 0
+async function runWeb() {
+  const query = q.value.trim(), my = ++wseq
+  if (query.length < 3 || query === web.value.q) return
+  webLoading.value = true; webError.value = ''
+  try { const list = await searchSites(query); if (my === wseq) web.value = { q: query, list } } catch (e) { if (my === wseq) webError.value = e.message } finally { if (my === wseq) webLoading.value = false }
+}
+watch(q, () => { clearTimeout(wt); wseq++; webLoading.value = false; wt = setTimeout(runWeb, 700) }, { immediate: true })
+const openWeb = (r) => router.push({ path: '/song/web', query: { url: r.url } })
 onMounted(() => nextTick(() => { if (listEl.value) listEl.value.scrollTop = kept.top }))
-onBeforeUnmount(() => { clearTimeout(t); kept.top = listEl.value?.scrollTop || 0 })
+onBeforeUnmount(() => { clearTimeout(t); clearTimeout(wt); kept.top = listEl.value?.scrollTop || 0 })
 const head = computed(() => (q.value.trim() ? 'Результаты' : f.value.popular ? 'Популярные для пения' : 'Каталог'))
 const word = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'песня' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'песни' : 'песен')
 
@@ -69,7 +82,15 @@ async function add(s) {
           <div v-if="s.my_status" class="key">{{ showName(s.key || '?', p.settings.h) }}</div>
           <button v-else class="add tap" aria-label="Добавить в мои" @click.stop="add(s)"><Icon name="plus" /></button>
         </div>
-        <div v-if="!loading && !res.length && !error" class="empty"><b>Ничего не нашлось</b>Сними фильтры или добавь песню сам через «+» на главной</div>
+        <div v-if="!loading && !res.length && !error && q.trim().length < 3" class="empty"><b>Ничего не нашлось</b>Сними фильтры или добавь песню сам через «+» на главной</div>
+        <template v-if="q.trim().length >= 3">
+          <div class="web-h"><b>На сайтах аккордов</b><span class="count">{{ webLoading ? 'ищу на amdm.ru и guitarsongs.club…' : web.q === q.trim() ? `${web.list.length} ${word(web.list.length)}` : '' }}</span></div>
+          <StateBox :error="webError" :retry="() => { web.q = ''; runWeb() }" />
+          <button v-for="r in web.q === q.trim() ? web.list : []" :key="r.url" class="lrow tap web-row" @click="openWeb(r)">
+            <span class="m"><b>{{ r.title }}</b><small>{{ r.artist || 'Исполнитель не указан' }} · {{ r.site }}</small></span><Icon name="chev" class="chev" />
+          </button>
+          <div v-if="!webLoading && !webError && web.q === q.trim() && !web.list.length" class="empty"><b>На сайтах тоже нет</b>Попробуй иначе: только название или только исполнителя</div>
+        </template>
         <p v-if="res.some((s) => s.is_popular)" class="prose" style="padding:6px 2px">Аккорды популярных песен — примерный подбор. Перед игрой сверь с источником.</p>
       </div>
     </div>

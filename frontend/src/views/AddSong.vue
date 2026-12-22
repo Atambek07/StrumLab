@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../lib/api'
 import { forgetSong, getSong, getStrums } from '../lib/cache'
 import { chordsIn, isBarre, substitute, toChordPro } from '../lib/chords'
-import { fetchSong } from '../lib/fromsite'
+import { fetchSong, guessLang } from '../lib/fromsite'
 import { toast } from '../lib/toast'
 import { useLibrary } from '../stores/library'
 
@@ -21,7 +21,7 @@ async function loadLink() {
   try {
     const s = await fetchSong(link.value)
     raw.value = s.text; title.value = s.title || title.value; artist.value = s.artist || artist.value; source.value = s.source_url
-    lang.value = /[әғқұһі]/i.test(s.text) ? 'kk' : /[ңөү]/i.test(s.text) ? 'ky' : /[а-яё]/i.test(s.text) ? 'ru' : /[a-z]/i.test(s.text) ? 'en' : lang.value
+    lang.value = guessLang(s.text, lang.value)
     toast('Песня загружена: проверь и сохрани')
   } catch (e) { error.value = e.message } finally { fetching.value = false }
 }

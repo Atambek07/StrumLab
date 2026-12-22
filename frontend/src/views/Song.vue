@@ -9,9 +9,9 @@ import SegControl from '../components/SegControl.vue'
 import StrumRow from '../components/StrumRow.vue'
 import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
-import { getSong, getStrums } from '../lib/cache'
-import { SUBS, capoFix, chordsIn, isBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
-import { fetchSong, siteOf } from '../lib/fromsite'
+import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
+import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
+import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
 import { toast } from '../lib/toast'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
@@ -26,7 +26,7 @@ const beat = createBeat(), step = ref(-1)
 async function load() {
   error.value = ''; loading.value = true
   try {
-    song.value = await getSong(route.params.id)
+    song.value = route.params.id === 'web' ? await webSong(route.query.url) : await getSong(route.params.id)
     shift.value = entry.value?.transpose || 0
     capoAdd.value = entry.value?.capo != null ? entry.value.capo - song.value.capo : 0
     notes.value = entry.value?.notes || ''
@@ -34,6 +34,16 @@ async function load() {
     if (entry.value) lib.update(entry.value.id, { last_opened: new Date().toISOString() }).catch((e) => console.warn('Не отметил открытие', e))
     if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
   } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message } finally { loading.value = false }
+}
+// Песня из поиска по сайтам: показываем сразу, в «Мои» сохраняется, когда выбираешь статус.
+async function webSong(url) {
+  const kept = peekSong('web')
+  if (kept?.source_url === url) return kept
+  const s = await fetchSong(url || ''), text = toChordPro(s.text), chords = chordsIn(text)
+  const out = { id: 'web', web: true, full: true, title: s.title || 'Без названия', artist: s.artist, text, chords, key: chords[0] || '', capo: 0, bpm: null,
+    strum: 'six', strum_source: 'suggested', language: guessLang(s.text), source_url: s.source_url, is_own: false, has_barre: needsBarre(chords), difficulty: difficulty(text) }
+  putSong('web', out)
+  return out
 }
 load()
 
@@ -63,7 +73,18 @@ watch([shift, capoAdd], () => {
 const statusOpts = [{ value: 'want', label: 'Хочу' }, { value: 'learn', label: 'Учу' }, { value: 'know', label: 'Умею' }]
 async function setStatus(v) {
   if (!auth.user) return router.push('/login')
+  if (song.value.web) return saveWeb(v)
   try { await lib.setStatus(song.value.id, v); toast(`«${song.value.title}»: ${{ want: 'хочу выучить', learn: 'учу', know: 'умею' }[v]}`) } catch (e) { toast(e.message) }
+}
+async function saveWeb(status) {
+  const s = song.value
+  try {
+    const own = await lib.createOwn({ title: s.title, artist: s.artist, raw: s.text, language: s.language, source_url: s.source_url, strum: s.strum, strum_source: 'suggested', capo: capo.value })
+    const row = await lib.setStatus(own.id, status)
+    if (shift.value) await lib.update(row.id, { transpose: shift.value })
+    toast(`«${s.title}» сохранена в «Мои песни»`)
+    router.replace(`/song/${own.id}`)
+  } catch (e) { toast(e.message) }
 }
 function toggleBeat() {
   if (beat.state.on) { beat.stop(); step.value = -1; return }
@@ -141,6 +162,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
           <div><small>Темп</small><b>{{ song.bpm || strum?.default_bpm || '—' }}</b></div>
         </div>
         <SegControl :options="statusOpts" :model-value="entry?.status" label="Статус песни" @update:model-value="setStatus" />
+        <p v-if="song.web" class="prose">Песня с {{ siteOf(song.source_url) }}. Выбери статус, и она сохранится в «Мои песни».</p>
         <div class="tools">
           <div class="step"><button class="tap" aria-label="На полтона ниже" @click="shift = Math.max(shift - 1, -6)"><span>−</span></button><b>{{ shift > 0 ? '+' : '' }}{{ shift }}</b><button class="tap" aria-label="На полтона выше" @click="shift = Math.min(shift + 1, 6)"><span>+</span></button></div>
           <button class="hint tap" @click="hint">
