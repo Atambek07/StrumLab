@@ -70,7 +70,7 @@ class Command(BaseCommand):
                 d = difficulty(text)
                 keep.add((s["title"], s["artist"]))
                 Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
-                    language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True,
+                    language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True, bpm=s.get("bpm"),
                     level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
                     strum_source=s.get("strum_source", Song.StrumSource.SUGGESTED)))  # «source» — бой указан на странице источника, иначе «шестёрка» как предложение
         # Песни, убранные из data/, уходят и из базы (вместе со статусами пользователей на них).
