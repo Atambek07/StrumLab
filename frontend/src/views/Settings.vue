@@ -4,7 +4,7 @@ import Icon from '../components/Icon.vue'
 import SegControl from '../components/SegControl.vue'
 import { toast } from '../lib/toast'
 import { LOCAL } from '../lib/api'
-import { saveBackup } from '../lib/backup'
+import { backupAge, saveBackup } from '../lib/backup'
 import { api } from '../lib/api'
 import { canLoad, loadText, savedCount, savedText } from '../lib/texts'
 import { ref } from 'vue'
@@ -17,10 +17,10 @@ function setTheme(v) {
   const go = () => p.setSetting('theme', v)
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go()
 }
-const saving = ref(false)
+const saving = ref(false), age = ref(backupAge())
 async function backup() {
   saving.value = true
-  try { toast(`Сохранено: ${await saveBackup()}`) } catch (e) { toast('Не сохранилось: ' + e.message) } finally { saving.value = false }
+  try { toast(`Сохранено: ${await saveBackup()}`); age.value = backupAge() } catch (e) { toast('Не сохранилось: ' + e.message) } finally { saving.value = false }
 }
 // Тексты всех песен каталога на телефон: один раз с интернетом — потом на посиделках без сети.
 const texts = ref(savedCount()), textsRun = ref(null) // { done, total, failed }
@@ -60,9 +60,9 @@ async function logout() {
         <div class="it"><span>Замены для баре<br /><em style="font-size:12px">F → Fmaj7, Bm → Bm7, B → B7</em></span><button class="switch tap" role="switch" :aria-checked="p.settings.subs" aria-label="Замены для баре" @click="p.setSetting('subs', !p.settings.subs)" /></div>
       </div>
       <div class="group"><h6>Песни</h6>
-        <button v-if="auth.user" class="it tap" :disabled="saving" @click="backup"><span>Резервная копия всех песен</span><em>{{ saving ? '…' : '.json' }}</em></button>
+        <button v-if="auth.user" class="it tap" :disabled="saving" @click="backup"><span>Резервная копия всех песен<br /><em style="font-size:12px">{{ age == null ? 'ещё не сохранялась' : age === 0 ? 'последняя — сегодня' : `последняя — ${age} дн. назад` }} · в «Документы»</em></span><em>{{ saving ? '…' : 'Сохранить' }}</em></button>
         <button class="it tap" @click="loadAllTexts"><span>Тексты песен для игры без интернета<br /><em style="font-size:12px">{{ textsRun ? `Гружу ${textsRun.done} из ${textsRun.total}… нажми, чтобы остановить` : `На телефоне: ${texts}. Загрузи все дома, где есть интернет` }}</em></span><em>{{ textsRun ? 'Стоп' : 'Загрузить' }}</em></button>
-        <router-link v-if="auth.user" to="/import" class="it tap"><span>Импорт и вставка пачкой</span><em>файл или ChordPro</em></router-link>
+        <router-link v-if="auth.user" to="/import" class="it tap"><span>Восстановить копию или вставить песни</span><em>файл .json или ChordPro</em></router-link>
         <router-link v-else to="/login" class="it tap"><span>Войти, чтобы сохранять песни</span><em>›</em></router-link>
       </div>
       <p v-if="LOCAL" class="prose">Всё хранится на этом телефоне. Делай резервную копию время от времени: если удалить приложение, песни пропадут.</p>
