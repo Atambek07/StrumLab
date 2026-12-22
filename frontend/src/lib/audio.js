@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { shapeOf } from './chords'
+import { shapeOf, stepsPerBeat } from './chords'
 
 // Web Audio стартует только после нажатия пользователя (iPhone): вызывать из обработчиков клика.
 let ac = null, out = null
@@ -99,11 +99,11 @@ export function createBeat() {
     let i = 0, next = ac.currentTime + 0.08
     state.on = true
     timer = setInterval(() => {
-      const { pattern, bpm, chords, onStep, metronome } = get(), slot = 30 / bpm, bar = pattern.length === 4 ? 8 : pattern.length
+      const { pattern, bpm, chords, onStep, metronome } = get(), per = stepsPerBeat(pattern), slot = 60 / bpm / per, bar = pattern.length === 4 ? 8 : pattern.length
       while (next < ac.currentTime + 0.12) {
         const idx = i % pattern.length, ch = chords[Math.floor(i / bar) % chords.length], at = next
         if (pattern[idx] !== '-') hit(pattern[idx], ch, at)
-        if (metronome && i % 2 === 0) clickAt(at, i % bar === 0) // щелчок на каждую долю, сильная доля громче
+        if (metronome && i % per === 0) clickAt(at, i % bar === 0) // щелчок на каждую долю, сильная доля громче
         setTimeout(() => state.on && onStep(idx, ch), Math.max(0, (at - ac.currentTime) * 1000))
         next += slot; i++
       }

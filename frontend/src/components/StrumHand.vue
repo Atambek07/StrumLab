@@ -1,7 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { stepsPerBeat } from '../lib/chords'
 
-// Рука над струнами: на каждую восьмую идёт вниз (чётная доля) или вверх (нечётная), даже на паузе — как учат.
+// Рука над струнами: на каждую ячейку боя идёт вниз (чётная) или вверх (нечётная), даже на паузе — как учат.
 const props = defineProps({ pattern: { type: String, required: true }, step: { type: Number, default: -1 }, bpm: { type: Number, default: 70 } })
 const Y = [18, 34, 50, 66, 82, 98] // 6-я (толстая) сверху — так струны видит играющий
 const pick = ref(null), palm = ref(null), strings = ref([])
@@ -11,7 +12,7 @@ function shake(i, ms) { strings.value[i]?.animate([{ transform: 'translateY(0)' 
 
 watch(() => props.step, (i) => {
   if (i < 0 || !pick.value) { label.value = ''; return }
-  const s = props.pattern[i], ms = (30 / props.bpm) * 1000, down = i % 2 === 0
+  const s = props.pattern[i], ms = (60 / props.bpm / stepsPerBeat(props.pattern)) * 1000, down = i % 2 === 0
   if (/[123B]/.test(s)) { // щипок одной струны
     const k = s === 'B' ? 0 : 6 - +s
     pick.value.animate([{ transform: `translateY(${Y[k] - 14}px)`, opacity: 1 }, { transform: `translateY(${Y[k]}px)`, opacity: 1 }], { duration: ms * 0.6, fill: 'forwards', easing: 'ease-out' })
