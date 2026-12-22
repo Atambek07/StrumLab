@@ -27,7 +27,7 @@ const strumOn = ref(false), metroOn = ref(false), bpm = ref(null)
 const tempo = computed(() => bpm.value ?? (song.value?.bpm || strum.value?.default_bpm || 80))
 const setTempo = (d) => (bpm.value = Math.max(40, Math.min(160, tempo.value + d)))
 const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
-let raf = 0, last = 0, pageTo = null
+let raf = 0, last = 0, pageTo = null, pos = null, lit = -1
 // По темпу: один аккорд — один такт; elapsed копится только пока не на паузе.
 const follow = ref(false), elapsed = ref(0)
 const steps = computed(() => (song.value ? timeline(parseChordPro(song.value.text)) : []))
@@ -40,18 +40,24 @@ function onLyrics(e) {
 }
 
 function tick(t) {
-  const el = lyr.value?.$el, dt = Math.min(64, t - last); last = t
+  const el = lyr.value?.$el, dt = Math.min(250, t - last); last = t // на медленном телефоне кадры редкие: время не теряем, но и не прыгаем после сворачивания
   if (el) {
+    // Позицию копим с дробной частью: телефон округляет scrollTop до пикселя, и шаг меньше пикселя за кадр терялся — скорость «не менялась».
+    if (pos == null || Math.abs(el.scrollTop - pos) > 3) pos = el.scrollTop // прокрутили пальцем — продолжаем оттуда
+    const max = el.scrollHeight - el.clientHeight
     if (follow.value) {
       if (running.value) elapsed.value += dt / 1000
       if (elapsed.value >= steps.value.length * barSec.value) running.value = false
       const cur = active.value && el.querySelector(`p[data-i="${active.value.line}"]`)
-      if (cur) el.scrollTop += (cur.offsetTop - el.clientHeight * 0.32 - el.scrollTop) * 0.12 // плавно догоняем строку
+      if (cur) pos += (cur.offsetTop - el.clientHeight * 0.32 - pos) * 0.12 // плавно догоняем строку
     } else if (pageTo != null) {
-      el.scrollTop += (pageTo - el.scrollTop) * 0.2 // листание педалью/кивком: плавно, поверх автопрокрутки
-      if (Math.abs(pageTo - el.scrollTop) < 2) pageTo = null
-    } else if (running.value) el.scrollTop += speed.value * dt * 0.022
+      pos += (pageTo - pos) * 0.2 // листание педалью/кивком: плавно, поверх автопрокрутки
+      if (Math.abs(pageTo - pos) < 1) pageTo = null
+    } else if (running.value) pos += speed.value * dt * 0.022
+    pos = Math.max(0, Math.min(max, pos))
+    el.scrollTop = pos
     const mid = el.scrollTop + el.clientHeight * 0.32
+    if (Math.abs(mid - lit) > 3) lit = mid; else { raf = requestAnimationFrame(tick); return } // яркость строк — только когда текст сдвинулся
     for (const n of el.querySelectorAll('p,.lb')) n.style.opacity = Math.max(0.35, 1 - Math.abs(n.offsetTop + n.offsetHeight / 2 - mid) / (el.clientHeight * 0.55)).toFixed(2)
   }
   raf = requestAnimationFrame(tick)
