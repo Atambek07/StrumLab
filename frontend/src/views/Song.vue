@@ -10,7 +10,8 @@ import StrumRow from '../components/StrumRow.vue'
 import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
-import { SUBS, capoFix, isBarre, showName, substitute, transpose } from '../lib/chords'
+import { SUBS, capoFix, chordsIn, isBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
+import { fetchSong, siteOf } from '../lib/fromsite'
 import { toast } from '../lib/toast'
 import { useAuth } from '../stores/auth'
 import { useLibrary } from '../stores/library'
@@ -110,6 +111,16 @@ async function share() {
 }
 const printSong = () => window.print()
 const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
+// Каталог хранит только аккорды; полный текст грузим с сайта-источника по кнопке. Живёт в кэше до перезапуска, никуда не сохраняется.
+const fullSite = computed(() => song.value && !song.value.is_own && !song.value.full && siteOf(song.value.source_url))
+const fetchingFull = ref(false)
+async function loadFull() {
+  fetchingFull.value = true
+  try {
+    const text = toChordPro((await fetchSong(song.value.source_url)).text)
+    Object.assign(song.value, { text, chords: chordsIn(text), full: true })
+  } catch (e) { toast(e.message) } finally { fetchingFull.value = false }
+}
 const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { shift: shift.value, capo: capo.value } })
 </script>
 
@@ -142,7 +153,8 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
         <div v-if="strum" class="song-strum"><StrumRow :pattern="strum.steps" :active="step" /><button class="mini tap" :aria-label="beat.state.on ? 'Остановить бой' : 'Послушать бой'" @click="toggleBeat"><Icon :name="beat.state.on ? 'pause' : 'play'" /></button></div>
         <div class="scroll song-scroll">
           <LyricsView :text="song.text" :map="map" :h="p.settings.h" />
-          <p v-if="song.is_popular" class="prose">Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.</p>
+          <button v-if="fullSite" class="ghost-btn tap" :disabled="fetchingFull" @click="loadFull">{{ fetchingFull ? 'Гружу…' : `Показать текст с аккордами · ${fullSite}` }}</button>
+          <p v-if="song.is_popular && !song.full" class="prose">{{ fullSite ? 'Текст песни не храним в приложении: он загрузится с сайта-источника, нужен интернет.' : 'Текст песни не храним: открой источник и сыграй по аккордам выше. Свой текст можно добавить как свою песню.' }}</p>
           <a v-if="song.source_url" :href="song.source_url" target="_blank" rel="noopener" class="lrow tap"><span class="m"><b>Открыть источник</b><small>{{ song.source_url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] }}</small></span><span class="chev">↗</span></a>
           <div v-if="entry" class="mine">
             <div class="sec-h">Моё</div>
