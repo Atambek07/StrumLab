@@ -67,11 +67,16 @@ export async function startListening({ chord, onLevel, onResult }) {
   } catch (e) {
     throw new Error(e.name === 'NotAllowedError' ? 'Нет доступа к микрофону. Разреши его для StrumLab в настройках телефона.' : 'Микрофон не включился: ' + e.message)
   }
-  const ac = new C(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser()
+  let ac
+  try {
+    ac = new C()
+    ac.resume() // создан после await, без нажатия: на некоторых телефонах стартует на паузе
+  } catch (e) { stream.getTracks().forEach((t) => t.stop()); throw new Error('Звук не включился: ' + e.message) }
+  const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser()
   an.fftSize = 16384; an.smoothingTimeConstant = 0
   src.connect(an)
   const time = new Float32Array(2048), db = new Float32Array(an.frequencyBinCount), binHz = ac.sampleRate / an.fftSize
-  let floor = 0.01, prev = 0, onset = 0, acc = null, quietSince = 0, stopped = false
+  let floor = 0.01, prev = 0, onset = 0, acc = null, heard = '', quietSince = 0, stopped = false
   const timer = setInterval(() => {
     an.getFloatTimeDomainData(time)
     let s = 0
@@ -81,7 +86,7 @@ export async function startListening({ chord, onLevel, onResult }) {
     const jump = rms > prev * 1.6; prev = rms // удар — резкий рост, а не затухающий звон
     if (!onset) {
       floor = Math.max(0.002, floor * 0.97 + rms * 0.03)
-      if (jump && rms > floor * 4 && rms > 0.01 && now - quietSince > 300) { onset = now; acc = null }
+      if (jump && rms > floor * 4 && rms > 0.01 && now - quietSince > 300) { onset = now; acc = null; heard = chord() } // аккорд на момент удара
       return
     }
     const dt = now - onset
@@ -91,7 +96,7 @@ export async function startListening({ chord, onLevel, onResult }) {
       for (let k = 0; k < db.length; k++) acc[k] = Math.max(acc[k], 10 ** (db[k] / 20))
     } else if (dt > 600) {
       onset = 0; quietSince = now
-      if (acc) onResult(judge(acc, binHz, chord()))
+      if (acc && heard === chord()) onResult(judge(acc, binHz, heard)) // сменили аккорд во время удара — не судим
     }
   }, 40)
   return () => { if (stopped) return; stopped = true; clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); ac.close() }

@@ -20,7 +20,7 @@ const song = ref(null), strum = ref(null), error = ref('')
 const shift = +route.query.shift || 0, capo = route.query.capo ?? ''
 const speed = ref(p.settings.speeds?.[route.params.id] ?? 1.2), running = ref(true)
 let speedT = 0
-watch(speed, (v) => { clearTimeout(speedT); speedT = setTimeout(() => p.setSetting('speeds', { ...(p.settings.speeds || {}), [route.params.id]: v }), 600) })
+watch(speed, (v) => { if (route.params.id === 'web') return; clearTimeout(speedT); speedT = setTimeout(() => p.setSetting('speeds', { ...(p.settings.speeds || {}), [route.params.id]: v }), 600) })
 const wake = ref(null), wakeOk = ref(false)
 const lyr = ref(null), beat = createBeat(), dot = ref(-1)
 const strumOn = ref(false), metroOn = ref(false), bpm = ref(null)
@@ -64,7 +64,7 @@ onMounted(async () => {
   await nextTick(); last = performance.now(); raf = requestAnimationFrame(tick)
   try { if ('wakeLock' in navigator) { wake.value = await navigator.wakeLock.request('screen'); wakeOk.value = true } } catch (e) { console.warn('Экран может погаснуть', e) }
 })
-onBeforeUnmount(() => { cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
+onBeforeUnmount(() => { alive = false; cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
 const fontStep = () => p.setSetting('font', p.settings.font >= 22 ? 16 : p.settings.font + 3)
 // Один движок на бой и метроном: два ритма не накладываются, темп общий.
 function syncBeat() {
@@ -107,22 +107,31 @@ function page(dir) {
 }
 function onKey(e) {
   if (e.target.closest?.('input,textarea,select')) return
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button,a,[role=switch]')) return // клавиатура нажимает кнопку, а не листает
   const dir = pageKey(e.key)
   if (dir) { e.preventDefault(); page(dir) }
 }
 window.addEventListener('keydown', onKey)
 const remote = ref(!!p.settings.remote), nod = ref(false), nodBusy = ref(false), cam = ref(null)
-let stopVol = null, stopNod = null
+let stopVol = null, stopNod = null, alive = true, volSeq = 0
 async function setRemote(on) {
+  const my = ++volSeq
   stopVol?.(); stopVol = null; remote.value = on; p.setSetting('remote', on)
-  try { stopVol = await volumeKeys(on, page) } catch (e) { remote.value = false; toast('Пульт не подключился: ' + e.message) }
+  let stop = null
+  try { stop = await volumeKeys(on, page) } catch (e) { remote.value = false; toast('Пульт не подключился: ' + e.message); return }
+  if (!alive || my !== volSeq) return stop() // экран закрыли или переключили, пока включался: отпускаем громкость
+  stopVol = stop
   if (on) toast('Кнопки громкости и пульт для селфи листают песню')
 }
 async function setNod(on) {
   stopNod?.(); stopNod = null; nod.value = false
   if (!on) return
   nodBusy.value = true
-  try { nod.value = true; stopNod = await nodWatch(() => page('next'), cam.value); toast('Кивни — пролистаю дальше. Телефон на подставке, лицо в кадре.') } catch (e) { nod.value = false; toast(e.message) } finally { nodBusy.value = false }
+  try {
+    nod.value = true
+    const stop = await nodWatch(() => page('next'), cam.value)
+    if (!alive) return stop() // ушли с экрана, пока камера включалась
+    stopNod = stop; toast('Кивни — пролистаю дальше. Телефон на подставке, лицо в кадре.') } catch (e) { nod.value = false; toast(e.message) } finally { nodBusy.value = false }
 }
 if (remote.value) setRemote(true)
 const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)

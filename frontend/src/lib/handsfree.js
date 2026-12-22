@@ -51,7 +51,7 @@ export async function nodWatch(onNod, video) {
     throw new Error(e.name === 'NotAllowedError' ? 'Нет доступа к камере. Разреши её для StrumLab в настройках телефона.' : 'Камера не включилась: ' + e.message)
   }
   Object.assign(video, { muted: true, playsInline: true, srcObject: stream })
-  await video.play()
+  try { await video.play() } catch (e) { stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; throw new Error('Камера не показывает картинку: ' + e.message) }
   const W = 80, H = 60, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { willReadFrequently: true })
   const gate = nodGate()
   let prev = null

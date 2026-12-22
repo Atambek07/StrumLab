@@ -13,17 +13,18 @@ const BASIC = ['Am', 'C', 'D', 'Dm', 'Em', 'E', 'G', 'A']
 const list = computed(() => { const l = String(route.query.list || '').split(',').filter((c) => c && shapeOf(c)); return l.length ? l : BASIC })
 const chord = ref(shapeOf(route.params.chord || '') ? route.params.chord : list.value[0])
 const on = ref(false), starting = ref(false), level = ref(0), result = ref(null), error = ref(''), streak = ref(0)
-let stop = null
+let stop = null, alive = true
 async function toggle() {
   if (stop) { stop(); stop = null; on.value = false; level.value = 0; return }
   error.value = ''; starting.value = true
   try {
-    stop = await startListening({ chord: () => chord.value, onLevel: (v) => (level.value = v), onResult: (r) => { result.value = r; streak.value = r?.clean ? streak.value + 1 : 0 } })
-    on.value = true
+    const s = await startListening({ chord: () => chord.value, onLevel: (v) => (level.value = v), onResult: (r) => { result.value = r; streak.value = r?.clean ? streak.value + 1 : 0 } })
+    if (!alive) return s() // ушли с экрана, пока спрашивалось разрешение
+    stop = s; on.value = true
   } catch (e) { error.value = e.message } finally { starting.value = false }
 }
 watch(chord, () => { result.value = null; streak.value = 0 })
-onBeforeUnmount(() => stop?.())
+onBeforeUnmount(() => { alive = false; stop?.() })
 const strings = computed(() => chordStrings(chord.value) || [])
 const NUM = [6, 5, 4, 3, 2, 1]
 const tips = computed(() => {
