@@ -58,7 +58,8 @@ export function judge(mag, binHz, name) {
 }
 
 // Микрофон: ловим удар по струнам (резкий рост громкости), слушаем 0.25–0.6 с после него и судим.
-export async function startListening({ chord, onLevel, onResult }) {
+// Микрофон без обработки (эхо и шумоподавление искажают струну): { ac, an, stop }. Общий для проверки на слух и тюнера.
+export async function openMic(fftSize = 16384) {
   const C = window.AudioContext || window.webkitAudioContext
   if (!navigator.mediaDevices?.getUserMedia || !C) throw new Error('Телефон не даёт микрофон этому приложению')
   let stream
@@ -72,9 +73,14 @@ export async function startListening({ chord, onLevel, onResult }) {
     ac = new C()
     ac.resume() // создан после await, без нажатия: на некоторых телефонах стартует на паузе
   } catch (e) { stream.getTracks().forEach((t) => t.stop()); throw new Error('Звук не включился: ' + e.message) }
-  const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser()
-  an.fftSize = 16384; an.smoothingTimeConstant = 0
-  src.connect(an)
+  const an = ac.createAnalyser()
+  an.fftSize = fftSize; an.smoothingTimeConstant = 0
+  ac.createMediaStreamSource(stream).connect(an)
+  return { ac, an, stop: () => { stream.getTracks().forEach((t) => t.stop()); ac.close() } }
+}
+
+export async function startListening({ chord, onLevel, onResult }) {
+  const { ac, an, stop: close } = await openMic()
   const time = new Float32Array(2048), db = new Float32Array(an.frequencyBinCount), binHz = ac.sampleRate / an.fftSize
   let floor = 0.01, prev = 0, onset = 0, acc = null, heard = '', quietSince = 0, stopped = false
   const timer = setInterval(() => {
@@ -99,5 +105,5 @@ export async function startListening({ chord, onLevel, onResult }) {
       if (acc && heard === chord()) onResult(judge(acc, binHz, heard)) // сменили аккорд во время удара — не судим
     }
   }, 40)
-  return () => { if (stopped) return; stopped = true; clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); ac.close() }
+  return () => { if (stopped) return; stopped = true; clearInterval(timer); close() }
 }

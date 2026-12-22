@@ -50,4 +50,12 @@ describe('офлайн-режим', () => {
     expect((await localApi('my/songs/')).map((m) => m.status)).toEqual(['want'])
     expect(exportData().statuses).toHaveLength(1)
   })
+  it('поиск по строчке из песни: в своих песнях и в загруженных текстах', async () => {
+    await localApi('songs/', { method: 'POST', body: { title: 'Моя', raw: 'Am       Dm\nАйыкпас оорум ушул' } })
+    const cat = (await localApi('songs/?limit=1')).results[0]
+    localStorage.setItem('strumlab.texts.v1', JSON.stringify({ [cat.source_url]: '[Am]Кош [Dm]дедиң эле' }))
+    const r = (await localApi('songs/?q=' + encodeURIComponent('айыкпас оорум'))).results
+    expect(r.map((s) => [s.title, s.by_text])).toEqual([['Моя', true]])
+    expect((await localApi('songs/?q=' + encodeURIComponent('кош дедин'))).results.map((s) => s.title)).toEqual([cat.title]) // без «ң» тоже
+  })
 })

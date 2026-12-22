@@ -2,6 +2,7 @@
 // Каталог — из content/catalog.json (manage.py export_catalog). Логика полей — как в backend/songs/models.py.
 import catalog from '../content/catalog.json'
 import { chordsIn, difficulty, foldSearch, needsBarre, splitSongs, substitute, toChordPro } from './chords'
+import { savedText } from './texts'
 
 const KEY = 'strumlab.local.v1'
 const FIRST_OWN_ID = 100000 // свои песни не пересекаются с id каталога
@@ -55,7 +56,11 @@ function createOwn(db, fields, status = 'want') {
 
 function listSongs(db, q) {
   let list = allSongs(db).map((s) => decorate(s, db))
-  if (q.get('q')) { const t = foldSearch(q.get('q').trim()); list = list.filter((s) => foldSearch(`${s.title} ${s.artist}`).includes(t)) }
+  if (q.get('q')) {
+    // Строчку из песни ищем в словах: своих песен и текстов, уже загруженных на телефон. Без аккордов в скобках.
+    const t = foldSearch(q.get('q').trim()), words = (s) => foldSearch((savedText(s.source_url) || (s.is_own ? s.text : '')).replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' '))
+    list = list.filter((s) => foldSearch(`${s.title} ${s.artist}`).includes(t) || (t.length >= 4 && words(s).includes(t) && (s.by_text = true)))
+  }
   if (q.get('lang')) list = list.filter((s) => s.language === q.get('lang'))
   if (q.get('level')) list = list.filter((s) => s.level === q.get('level'))
   if (q.get('popular') === '1') list = list.filter((s) => s.is_popular)

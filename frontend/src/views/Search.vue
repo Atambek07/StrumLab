@@ -68,7 +68,7 @@ async function add(s) {
   <section class="view tabbed">
     <div class="body">
       <div class="appbar"><h1>Поиск</h1></div>
-      <label class="search on"><Icon name="search" /><input v-model="q" placeholder="Название или исполнитель" autocomplete="off" aria-label="Поиск песни" /><button v-if="q" class="x tap" @click.prevent="q = ''">Очистить</button></label>
+      <label class="search on"><Icon name="search" /><input v-model="q" placeholder="Название, исполнитель или строчка" autocomplete="off" aria-label="Поиск песни" /><button v-if="q" class="x tap" @click.prevent="q = ''">Очистить</button></label>
       <div class="chips">
         <button class="chip tap" :class="{ on: f.popular }" :aria-pressed="f.popular" @click="f.popular = !f.popular">Популярные</button>
         <button v-for="[k, label] in LANGS" :key="k" class="chip tap" :class="{ on: f.lang === k }" :aria-pressed="f.lang === k" @click="f.lang = f.lang === k ? '' : k">{{ label }}</button>
@@ -79,6 +79,7 @@ async function add(s) {
       <div ref="listEl" class="list">
         <div v-for="s in res" :key="s.id" class="card tap" role="link" tabindex="0" @click="router.push(`/song/${s.id}`)" @keydown.enter="router.push(`/song/${s.id}`)">
           <SongCard :song="s" :highlight="q.trim()" />
+          <small v-if="s.by_text" class="by-text">по словам</small>
           <div v-if="s.my_status" class="key">{{ showName(s.key || '?', p.settings.h) }}</div>
           <button v-else class="add tap" aria-label="Добавить в мои" @click.stop="add(s)"><Icon name="plus" /></button>
         </div>

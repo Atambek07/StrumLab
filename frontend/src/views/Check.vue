@@ -63,7 +63,7 @@ const known = computed(() => p.known.includes(chord.value))
         </div>
       </div>
       <p v-else-if="on" class="prose" role="status">Поставь {{ showName(chord, p.settings.h) }}, ударь по всем струнам вниз и дай прозвучать.</p>
-      <p v-else class="prose">Положи телефон в полуметре от гитары, где тихо. Нажми «Слушать», поставь аккорд и ударь по струнам.</p>
+      <p v-else class="prose">Сначала <router-link to="/tuner" style="color:var(--accent);font-weight:600">настрой гитару тюнером</router-link>: расстроенная струна звучит «не той нотой». Положи телефон в полуметре от гитары, где тихо. Нажми «Слушать», поставь аккорд и ударь по струнам.</p>
       <div v-if="on" class="chk-level" aria-hidden="true"><i :style="{ width: level * 100 + '%' }" /></div>
     </div>
     <button class="cta tap" :disabled="starting" @click="toggle"><Icon :name="on ? 'pause' : 'sound'" />{{ starting ? 'Включаю микрофон…' : on ? 'Стоп' : 'Слушать' }}</button>
