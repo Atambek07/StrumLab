@@ -93,3 +93,7 @@ def test_site_chord_spellings():
     raw = "intro: Cm G# Fm  G\n Cm      Fm\nЖамгыр төктү\n Dm7-5     G           Cm (G)\nБет алдымдан шамал согуп.\n| Am | C+ | x2\nслова"
     assert to_chordpro(raw) == "# intro\n[Cm] [G#] [Fm] [G]\nЖ[Cm]амгыр тө[Fm]ктү\nБ[Dm7b5]ет алдымда[G]н шамал согу[Cm]п. [G]\nсл[Am]ова  [Caug]"
     assert to_chordpro("Мен (сен) - биз") == "Мен (сен) - биз"
+
+
+def test_label_without_colon():
+    assert to_chordpro("intro Am D Am D\nПроигрыш Am E\nАй Am\nМен сени сүйөм") == "# intro\n[Am] [D] [Am] [D]\n# Проигрыш\n[Am] [E]\nАй Am\nМен сени сүйөм"

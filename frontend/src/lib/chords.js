@@ -62,6 +62,8 @@ export function toChordPro(raw) {
     const l = L[i], next = L[i + 1]
     const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
     if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), bracketLine(lab[2])); continue }
+    const pre = l.match(/^\s*(\p{L}{2,20})\s+(\S.*)$/u) // «intro Am D Am D» — подпись без двоеточия
+    if (pre && !cleanChord(pre[1]) && isChordLine(pre[2]) && pre[2].split(/\s+/).filter(cleanChord).length >= 2) { out.push('# ' + pre[1], bracketLine(pre[2])); continue }
     if (/^\s*[^\s[].{0,30}:\s*$/.test(l) && !isChordLine(l)) { out.push('# ' + l.trim().slice(0, -1)); continue }
     if (isChordLine(l) && next != null && next.trim() && !isChordLine(next)) {
       let t = next

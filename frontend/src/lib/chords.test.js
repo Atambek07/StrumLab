@@ -74,4 +74,7 @@ describe('как на сервере', () => {
     expect(chordsIn(toChordPro(raw))).toEqual(['Cm', 'G#', 'Fm', 'G', 'Dm7b5', 'Am', 'Caug'])
     expect(toChordPro('Мен (сен) - биз')).toBe('Мен (сен) - биз')
   })
+  it('подпись части без двоеточия: intro Am D Am D', () => {
+    expect(toChordPro('intro Am D Am D\nПроигрыш Am E\nАй Am\nМен сени сүйөм')).toBe('# intro\n[Am] [D] [Am] [D]\n# Проигрыш\n[Am] [E]\nАй Am\nМен сени сүйөм')
+  })
 })

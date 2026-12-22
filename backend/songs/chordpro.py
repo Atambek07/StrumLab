@@ -24,6 +24,7 @@ _SPLIT = re.compile(r"^([A-H])(#|b)?(.*)$")
 _BRACKET = re.compile(r"\[([^\]]+)\]")
 _LABEL = re.compile(r"^\s*[^\s\[].{0,30}:\s*$")
 _LABELED_CHORDS = re.compile(r"^\s*([^\s\[][^:]{0,30}):\s+(\S.*)$")  # «Intro: Am Dm»
+_PREFIX_LABEL = re.compile(r"^\s*([^\W\d_]{2,20})\s+(\S.*)$")  # «intro Am D Am D»
 
 
 def split_chord(name: str):
@@ -95,6 +96,10 @@ def to_chordpro(raw: str) -> str:
         if lab and not is_chord_line(line) and is_chord_line(lab.group(2)):
             out.append("# " + lab.group(1).strip())
             out.append(_bracket_line(lab.group(2)))
+        elif (pre := _PREFIX_LABEL.match(line)) and not clean_chord(pre.group(1)) and is_chord_line(pre.group(2)) \
+                and sum(1 for t in pre.group(2).split() if clean_chord(t)) >= 2:
+            out.append("# " + pre.group(1))
+            out.append(_bracket_line(pre.group(2)))
         elif _LABEL.match(line) and not is_chord_line(line):
             out.append("# " + line.strip()[:-1])
         elif is_chord_line(line) and nxt is not None and nxt.strip() and not is_chord_line(nxt):
