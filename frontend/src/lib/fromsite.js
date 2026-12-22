@@ -61,7 +61,7 @@ async function getHtml(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT_MS)
   let res
   try { res = await fetch(url, { signal: ctl.signal }) } catch (e) {
-    throw new Error(e.name === 'AbortError' ? 'Сайт не ответил вовремя' : 'Не удалось открыть сайт. Проверь интернет. В браузере сайт может не пустить: это работает в приложении на телефоне.')
+    throw new Error(e.name === 'AbortError' ? 'Сайт не ответил вовремя' : 'Не удалось открыть сайт: проверь интернет.')
   } finally { clearTimeout(t) }
   if (!res.ok) throw new Error(`Сайт ответил ошибкой ${res.status}`)
   return res.text()
