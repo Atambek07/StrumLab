@@ -3,6 +3,7 @@ import StateBox from '../components/StateBox.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChordDiagram from '../components/ChordDiagram.vue'
+import ChordSheet from '../components/ChordSheet.vue'
 import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
 import SegControl from '../components/SegControl.vue'
@@ -19,7 +20,7 @@ import { useLibrary } from '../stores/library'
 import { useProgress } from '../stores/progress'
 
 const route = useRoute(), router = useRouter(), auth = useAuth(), lib = useLibrary(), p = useProgress()
-const song = ref(null), error = ref(''), strum = ref(null), loading = ref(true)
+const song = ref(null), error = ref(''), strum = ref(null), strums = ref([]), loading = ref(true)
 const shift = ref(0), capoAdd = ref(0)
 const entry = computed(() => song.value && lib.entry(song.value.id))
 const beat = createBeat(), step = ref(-1)
@@ -33,7 +34,9 @@ async function load() {
     notes.value = entry.value?.notes || ''
     document.title = `${song.value.title} — StrumLab`
     if (entry.value) lib.update(entry.value.id, { last_opened: new Date().toISOString() }).catch((e) => console.warn('Не отметил открытие', e))
-    if (song.value.strum) strum.value = (await getStrums()).find((s) => s.slug === song.value.strum) || null
+    strums.value = await getStrums()
+    const slug = p.settings.strums?.[song.value.id] || song.value.strum // свой выбор боя важнее предложенного
+    strum.value = strums.value.find((s) => s.slug === slug) || null
   } catch (e) { error.value = e.status === 404 ? 'Песня не найдена' : e.message } finally { loading.value = false }
 }
 // Песня из поиска по сайтам: показываем сразу, в «Мои» сохраняется, когда выбираешь статус.
@@ -50,6 +53,15 @@ load()
 
 const map = (c) => { const t = transpose(c, shift.value); return p.settings.subs ? substitute(t) : t }
 const shown = computed(() => [...new Set((song.value?.chords || []).map(map))])
+// Карточка аккорда открывается через ?chord= — системная «назад» её закрывает, а не уходит со страницы.
+const sheet = computed(() => route.query.chord || '')
+const openChord = (c) => router.push({ query: { ...route.query, chord: c } })
+// Следующий аккорд для перехода — тот, на который в этой песне чаще всего переходят с выбранного.
+const nextOf = (c) => {
+  const seq = [...(song.value?.text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => map(m[1].trim())), n = {}
+  seq.forEach((x, i) => { if (x === c && seq[i + 1] && seq[i + 1] !== c) n[seq[i + 1]] = (n[seq[i + 1]] || 0) + 1 })
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || shown.value.find((x) => x !== c) || ''
+}
 const barre = computed(() => shown.value.filter(isBarre))
 const subbed = computed(() => (p.settings.subs ? (song.value?.chords || []).map((c) => transpose(c, shift.value)).filter((c) => SUBS[c]) : []))
 const fix = computed(() => (barre.value.length ? capoFix(song.value.chords, shift.value, p.settings.subs) : 0))
@@ -80,7 +92,7 @@ async function setStatus(v) {
 async function saveWeb(status) {
   const s = song.value
   try {
-    const own = await lib.createOwn({ title: s.title, artist: s.artist, raw: s.text, language: s.language, source_url: s.source_url, strum: s.strum, strum_source: 'suggested', capo: capo.value })
+    const own = await lib.createOwn({ title: s.title, artist: s.artist, raw: s.text, language: s.language, source_url: s.source_url, strum: strum.value?.slug || s.strum, strum_source: 'suggested', capo: capo.value })
     const row = await lib.setStatus(own.id, status)
     if (shift.value) await lib.update(row.id, { transpose: shift.value })
     toast(`«${s.title}» сохранена в «Мои песни»`)
@@ -133,6 +145,16 @@ async function share() {
 }
 const printSong = () => window.print()
 const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
+// Свой бой для песни: хранится в настройках по id песни (как скорость прокрутки), каталог не меняется.
+const myStrum = computed(() => !!song.value && !!p.settings.strums?.[song.value.id])
+function pickStrum(slug) {
+  if (beat.state.on) { beat.stop(); step.value = -1 }
+  strum.value = strums.value.find((s) => s.slug === slug) || null
+  if (song.value.web) { song.value.strum = slug; return } // песня с сайта: бой уйдёт вместе с ней при сохранении
+  const next = { ...(p.settings.strums || {}) }
+  if (!slug || slug === song.value.strum) delete next[song.value.id]; else next[song.value.id] = slug
+  p.setSetting('strums', next)
+}
 // Каталог хранит только аккорды; полный текст сам грузится с сайта-источника и сохраняется на телефоне (lib/texts.js).
 const fullSite = computed(() => song.value && !song.value.full && canLoad(song.value) && siteOf(song.value.source_url))
 const fetchingFull = ref(false), fullError = ref('')
@@ -170,8 +192,14 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
             <template v-else><b>Без баре.</b> Все аккорды открытые</template>
           </button>
         </div>
-        <div class="cds"><ChordDiagram v-for="c in shown" :key="c" :name="c" :h="p.settings.h" /></div>
+        <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
         <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить аккорды на слух</router-link>
+        <label class="strum-pick"><span>Бой</span>
+          <select class="inp" :value="strum?.slug || ''" aria-label="Бой для этой песни" @change="pickStrum($event.target.value)">
+            <option v-if="!song.strum" value="">Не выбран</option>
+            <option v-for="s in strums" :key="s.slug" :value="s.slug">{{ s.name }}</option>
+          </select>
+          <small>{{ myStrum ? 'мой выбор' : strum ? STRUM_SRC[song.strum_source] : '' }}</small></label>
         <div v-if="strum" class="song-strum"><StrumRow :pattern="strum.steps" :active="step" /><button class="mini tap" :aria-label="beat.state.on ? 'Остановить бой' : 'Послушать бой'" @click="toggleBeat"><Icon :name="beat.state.on ? 'pause' : 'play'" /></button></div>
         <div class="scroll song-scroll">
           <LyricsView :text="song.text" :map="map" :h="p.settings.h" />
@@ -191,7 +219,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
               </div></div>
             <small class="prose">По аккордам: {{ song.difficulty }} из 5</small>
             <div class="it-row"><span>Аккорды проверены</span><button class="switch tap" role="switch" :aria-checked="entry.chords_verified" aria-label="Аккорды проверены" @click="patchEntry({ chords_verified: !entry.chords_verified })" /></div>
-            <div v-if="strum" class="it-row"><span>Бой проверен<br /><small class="prose">{{ entry.strum_verified ? 'проверено мной' : STRUM_SRC[song.strum_source] }}</small></span><button class="switch tap" role="switch" :aria-checked="entry.strum_verified" aria-label="Бой проверен" @click="patchEntry({ strum_verified: !entry.strum_verified })" /></div>
+            <div v-if="strum" class="it-row"><span>Бой проверен<br /><small class="prose">{{ entry.strum_verified ? 'проверено мной' : myStrum ? 'мой выбор' : STRUM_SRC[song.strum_source] }}</small></span><button class="switch tap" role="switch" :aria-checked="entry.strum_verified" aria-label="Бой проверен" @click="patchEntry({ strum_verified: !entry.strum_verified })" /></div>
             <div class="mine-actions">
               <router-link v-if="song.is_own" :to="`/song/${song.id}/edit`" class="ghost-btn tap">Изменить песню</router-link>
               <button class="ghost-btn tap" @click="removeFromMine">Убрать из моих</button>
@@ -206,5 +234,6 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       </template>
     </div>
     <button v-if="song" class="cta tap" @click="play"><Icon name="play" />Играть</button>
+    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="nextOf(sheet)" :h="p.settings.h" @close="router.back()" />
   </section>
 </template>

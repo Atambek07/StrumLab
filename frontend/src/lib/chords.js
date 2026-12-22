@@ -62,6 +62,12 @@ export function toChordPro(raw) {
   const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
   for (let i = 0; i < L.length; i++) {
     const l = L[i], next = L[i + 1]
+    const br = l.match(/^\s*\[([^\]]+)\]\s*:?\s*(.*)$/) // amdm: «[Припев]:Am F» — подпись в скобках, не аккорд
+    if (br && !cleanChord(br[1].trim())) {
+      out.push('# ' + br[1].trim())
+      if (br[2].trim()) out.push(isChordLine(br[2]) ? bracketLine(br[2]) : br[2])
+      continue
+    }
     const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
     if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), bracketLine(lab[2])); continue }
     const pre = l.match(/^\s*(\p{L}{2,20})\s+(\S.*)$/u) // «intro Am D Am D» — подпись без двоеточия
@@ -117,6 +123,55 @@ export function chordSVG(shape) {
     else g += `<circle cx="${x(i)}" cy="${y(v - base + 1) - 5.5}" r="3.6" class="dot"/>`
   })
   return `<svg viewBox="0 0 61 ${y(rows) + 3}" aria-hidden="true">${g}</svg>`
+}
+
+// Расстановка пальцев по аппликатуре (6-я струна первая): 1 — указательный … 4 — мизинец, 0 — открытая или не играем.
+// Баре кладёт 1-й палец; остальные ноты — по ладам снизу вверх, на одном ладу — от толстой струны к тонкой (как в самоучителях).
+// Где самоучители ставят пальцы иначе, чем даёт правило ниже: Em — средним и безымянным (удобно на Am и C).
+const FINGERS = { '022000': '023000' }
+export function fingering(shape) {
+  if (FINGERS[shape]) return { fingers: [...FINGERS[shape]].map(Number), barre: null }
+  const f = [...(shape || 'xxxxxx')].map((c) => (c === 'x' ? -1 : +c)), out = [0, 0, 0, 0, 0, 0]
+  const pressed = f.map((v, i) => [v, i]).filter(([v]) => v > 0)
+  if (!pressed.length) return { fingers: out, barre: null }
+  const min = Math.min(...pressed.map(([v]) => v)), lo = f.findIndex((v) => v >= 0)
+  let from = -1 // баре: тонкая струна на нижнем ладу и подряд до неё (мини-баре) или от самой толстой играемой
+  if (f[5] === min) { from = 5; while (from > 0 && f[from - 1] === min) from-- }
+  if (f[lo] === min && f.slice(lo).every((v) => v >= min)) from = lo
+  const barre = from >= 0 && from < 5 ? { fret: min, from, to: 5 } : null
+  let n = 1
+  if (barre) { for (let i = barre.from; i <= 5; i++) if (f[i] === min) out[i] = 1; n = 2 }
+  pressed.filter(([v, i]) => !(barre && v === min && i >= barre.from)).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .forEach(([, i]) => { out[i] = Math.min(n++, 4) })
+  return { fingers: out, barre }
+}
+
+// Что делает каждый палец при смене аккорда: stay — не отрывай, slide — скользи по той же струне, move — переставь, lift — убери, place — поставь.
+export function fingerMoves(a, b) {
+  const pos = (shape) => {
+    const { fingers, barre } = fingering(shape), f = [...shape].map((c) => (c === 'x' ? -1 : +c)), m = {}
+    fingers.forEach((n, i) => { if (n && !(barre && n === 1 && i !== barre.from)) m[n] = { string: i, fret: f[i], barre: n === 1 && barre ? barre : null } })
+    return m
+  }
+  const A = pos(a), B = pos(b)
+  return [1, 2, 3, 4].map((n) => {
+    const p = A[n], q = B[n]
+    if (!p && !q) return null
+    const kind = !q ? 'lift' : !p ? 'place' : p.string === q.string && p.fret === q.fret && !p.barre === !q.barre ? 'stay' : p.string === q.string ? 'slide' : 'move'
+    return { finger: n, kind, from: p || null, to: q || null }
+  }).filter(Boolean)
+}
+
+// Описание аккорда по названию: тип и характер звучания.
+const KIND = [[/^m7b5$/, 'полууменьшённый', 'напряжённый, тянет к разрешению'], [/^dim7?$/, 'уменьшённый', 'тревожный, переходный'], [/^aug$/, 'увеличенный', 'зыбкий, переходный'],
+  [/^maj7$/, 'большой мажорный септаккорд', 'мягкий, мечтательный'], [/^m7$/, 'минорный септаккорд', 'мягкая грусть, джазовый оттенок'], [/^7$/, 'септаккорд', 'тянет к следующему аккорду'],
+  [/^m6$/, 'минорный с секстой', 'грустный, с восточным оттенком'], [/^6$/, 'мажорный с секстой', 'светлый, старомодный'], [/^m$/, 'минор', 'грустный, лирический'],
+  [/^sus2$/, 'с секундой вместо терции', 'прозрачный, ни грустный, ни весёлый'], [/^sus4$/, 'с квартой вместо терции', 'подвешенный, ждёт разрешения'], [/^add9$/, 'мажор с ноной', 'светлый, звонкий'],
+  [/^(maj)?$/, 'мажор', 'светлый, бодрый']]
+export function chordKind(name) {
+  const p = splitChord(normalize(name).split('/')[0])
+  const k = p && KIND.find(([re]) => re.test(p.s))
+  return k ? { type: k[1], mood: k[2] } : { type: 'аккорд', mood: '' }
 }
 
 export const STRUM_SYM = { D: '↓', U: '↑', X: '×', B: 'Б', '-': '·', 1: '1', 2: '2', 3: '3' }

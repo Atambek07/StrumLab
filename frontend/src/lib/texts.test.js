@@ -27,4 +27,8 @@ describe('texts', () => {
     await expect(loadText(URL1)).rejects.toThrow(/Память телефона заполнена/)
     set.mockRestore()
   })
+  it('старый сохранённый текст разбирается заново при чтении', () => {
+    localStorage.setItem('strumlab.texts.v1', JSON.stringify({ [URL1]: '[Припев]:Am G\n[Am]Слова' }))
+    expect(savedText(URL1)).toBe('# Припев\n[Am] [G]\n[Am]Слова')
+  })
 })

@@ -5,7 +5,8 @@ import { fetchSong, siteOf } from './fromsite'
 
 const KEY = 'strumlab.texts.v1' // { ссылка на источник: текст в ChordPro }
 const all = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } }
-export const savedText = (url) => (url && all()[url]) || null
+// Разбор при чтении: тексты, сохранённые старой версией, получают исправления разбора без повторной загрузки.
+export const savedText = (url) => { const t = url && all()[url]; return t ? toChordPro(t) : null }
 export const savedCount = () => Object.keys(all()).length
 
 // Песня каталога, у которой текст можно взять с сайта.

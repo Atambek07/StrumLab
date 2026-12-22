@@ -139,8 +139,16 @@ def test_hits_catalog_by_language(seeded):
     from songs.models import Song
 
     counts = {lang: Song.objects.filter(language=lang, owner=None).count() for lang in ("kk", "ru", "en")}
-    assert counts["kk"] >= 15 and counts["ru"] >= 25 and counts["en"] >= 25
+    assert counts["kk"] == 45 and counts["ru"] >= 25 and counts["en"] >= 25
     assert not Song.objects.filter(owner=None, strum=None).exists()
     assert all(s.source_url.startswith("https://") for s in Song.objects.filter(owner=None, language__in=["kk", "en"]))
     assert titles(APIClient().get("/api/songs/?lang=kk&q=козимнин")) == {"Көзімнің қарасы"}  # без казахской раскладки
     assert "Wonderwall" in titles(APIClient().get("/api/songs/?lang=en&q=wonder"))
+
+
+def test_strum_from_source_pages(seeded):
+    from songs.models import Song
+
+    got = {s.title: (s.strum.slug, s.strum_source) for s in Song.objects.filter(owner=None, strum_source="source").select_related("strum")}
+    assert got["Владимирский централ"] == ("pick-8", "source") and got["Imagine"] == ("eight", "source") and len(got) == 8
+    assert Song.objects.filter(owner=None, strum_source="suggested").exclude(strum__slug="six").count() == 1  # «Группа крови» — бой Цоя
