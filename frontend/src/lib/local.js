@@ -30,6 +30,8 @@ function decorate(s, db) {
     difficulty: difficulty(s.text), is_own: s.id >= FIRST_OWN_ID, my_status: entry?.status || null, updated_at: s.updated_at || '' }
 }
 const allSongs = (db) => [...catalog.songs, ...db.songs]
+// Песню могли убрать из каталога в новой версии: такие записи в «Моих» не показываем и не экспортируем, но и не стираем.
+const alive = (db) => { const ids = new Set(allSongs(db).map((s) => s.id)); return db.my.filter((m) => ids.has(m.song_id)) }
 const getSong = (db, id) => allSongs(db).find((s) => s.id === +id) || fail(404, 'Песня не найдена')
 const entryOut = (m, db) => ({ ...m, song: decorate(getSong(db, m.song_id), db) })
 const setOut = (set, db) => ({ ...set, songs: set.song_ids.map((id) => allSongs(db).find((s) => s.id === id)).filter(Boolean).map((s) => ({ id: s.id, title: s.title, artist: s.artist, key: s.key })) })
@@ -103,7 +105,7 @@ function restore(db, data) {
 export function exportData() {
   const db = load()
   return { format: 'strumlab/1', exported_at: now(), own_songs: db.songs,
-    statuses: db.my.map((m) => { const s = getSong(db, m.song_id); return { song__title: s.title, song__artist: s.artist, status: m.status, transpose: m.transpose, capo: m.capo, notes: m.notes, difficulty: m.difficulty, chords_verified: m.chords_verified, strum_verified: m.strum_verified } }),
+    statuses: alive(db).map((m) => { const s = getSong(db, m.song_id); return { song__title: s.title, song__artist: s.artist, status: m.status, transpose: m.transpose, capo: m.capo, notes: m.notes, difficulty: m.difficulty, chords_verified: m.chords_verified, strum_verified: m.strum_verified } }),
     known_chords: knownChords(), progress: JSON.parse(localStorage.getItem('strumlab.v2') || '{}') }
 }
 
@@ -129,7 +131,7 @@ export async function localApi(path, { method = 'GET', body = {} } = {}) {
     return save(decorate(song, db))
   }
   if (a === 'my' && b === 'songs') {
-    if (!c && method === 'GET') return db.my.filter((m) => !q.get('status') || m.status === q.get('status')).map((m) => entryOut(m, db))
+    if (!c && method === 'GET') return alive(db).filter((m) => !q.get('status') || m.status === q.get('status')).map((m) => entryOut(m, db))
     if (!c) {
       const song = getSong(db, body.song_id)
       let row = db.my.find((m) => m.song_id === song.id)
