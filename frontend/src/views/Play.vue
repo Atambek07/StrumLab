@@ -11,6 +11,8 @@ import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 import { useLibrary } from '../stores/library'
 import { api } from '../lib/api'
+import { nodWatch, pageKey, volumeKeys } from '../lib/handsfree'
+import { toast } from '../lib/toast'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
 usePractice()
@@ -25,7 +27,7 @@ const strumOn = ref(false), metroOn = ref(false), bpm = ref(null)
 const tempo = computed(() => bpm.value ?? (song.value?.bpm || strum.value?.default_bpm || 80))
 const setTempo = (d) => (bpm.value = Math.max(40, Math.min(160, tempo.value + d)))
 const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
-let raf = 0, last = 0
+let raf = 0, last = 0, pageTo = null
 // По темпу: один аккорд — один такт; elapsed копится только пока не на паузе.
 const follow = ref(false), elapsed = ref(0)
 const steps = computed(() => (song.value ? timeline(parseChordPro(song.value.text)) : []))
@@ -45,6 +47,9 @@ function tick(t) {
       if (elapsed.value >= steps.value.length * barSec.value) running.value = false
       const cur = active.value && el.querySelector(`p[data-i="${active.value.line}"]`)
       if (cur) el.scrollTop += (cur.offsetTop - el.clientHeight * 0.32 - el.scrollTop) * 0.12 // плавно догоняем строку
+    } else if (pageTo != null) {
+      el.scrollTop += (pageTo - el.scrollTop) * 0.2 // листание педалью/кивком: плавно, поверх автопрокрутки
+      if (Math.abs(pageTo - el.scrollTop) < 2) pageTo = null
     } else if (running.value) el.scrollTop += speed.value * dt * 0.022
     const mid = el.scrollTop + el.clientHeight * 0.32
     for (const n of el.querySelectorAll('p,.lb')) n.style.opacity = Math.max(0.35, 1 - Math.abs(n.offsetTop + n.offsetHeight / 2 - mid) / (el.clientHeight * 0.55)).toFixed(2)
@@ -59,7 +64,7 @@ onMounted(async () => {
   await nextTick(); last = performance.now(); raf = requestAnimationFrame(tick)
   try { if ('wakeLock' in navigator) { wake.value = await navigator.wakeLock.request('screen'); wakeOk.value = true } } catch (e) { console.warn('Экран может погаснуть', e) }
 })
-onBeforeUnmount(() => { cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.() })
+onBeforeUnmount(() => { cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
 const fontStep = () => p.setSetting('font', p.settings.font >= 22 ? 16 : p.settings.font + 3)
 // Один движок на бой и метроном: два ритма не накладываются, темп общий.
 function syncBeat() {
@@ -81,6 +86,45 @@ function goSet(i) {
   router.replace({ path: `/song/${s.id}/play`, query: { set: setId, i, shift: e?.transpose || 0, capo: e?.capo ?? 0 } })
 }
 const reload = () => location.reload()
+
+// Без рук: педаль/клавиатура всегда, «Пульт» — кнопки громкости и пульт для селфи, «Кивок» — фронтальная камера.
+const flash = ref('')
+let flashT = 0
+function page(dir) {
+  const el = lyr.value?.$el
+  if (!el) return
+  if (follow.value) {
+    const cur = active.value?.line ?? -1, list = steps.value
+    const k = dir === 'next' ? list.findIndex((s) => s.line > cur) : list.findLastIndex((s) => s.line < cur)
+    const first = k < 0 ? -1 : list.findIndex((s) => s.line === list[k].line)
+    if (first >= 0) { elapsed.value = first * barSec.value; running.value = true }
+  } else {
+    const end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4
+    if (dir === 'next' && end && nextSong.value) return goSet(setIdx + 1)
+    pageTo = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, el.scrollTop + (dir === 'next' ? 0.6 : -0.6) * el.clientHeight))
+  }
+  flash.value = dir === 'next' ? 'Дальше' : 'Назад'; clearTimeout(flashT); flashT = setTimeout(() => (flash.value = ''), 700)
+}
+function onKey(e) {
+  if (e.target.closest?.('input,textarea,select')) return
+  const dir = pageKey(e.key)
+  if (dir) { e.preventDefault(); page(dir) }
+}
+window.addEventListener('keydown', onKey)
+const remote = ref(!!p.settings.remote), nod = ref(false), nodBusy = ref(false), cam = ref(null)
+let stopVol = null, stopNod = null
+async function setRemote(on) {
+  stopVol?.(); stopVol = null; remote.value = on; p.setSetting('remote', on)
+  try { stopVol = await volumeKeys(on, page) } catch (e) { remote.value = false; toast('Пульт не подключился: ' + e.message) }
+  if (on) toast('Кнопки громкости и пульт для селфи листают песню')
+}
+async function setNod(on) {
+  stopNod?.(); stopNod = null; nod.value = false
+  if (!on) return
+  nodBusy.value = true
+  try { nod.value = true; stopNod = await nodWatch(() => page('next'), cam.value); toast('Кивни — пролистаю дальше. Телефон на подставке, лицо в кадре.') } catch (e) { nod.value = false; toast(e.message) } finally { nodBusy.value = false }
+}
+if (remote.value) setRemote(true)
 const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
 </script>
 
@@ -89,6 +133,7 @@ const sub = computed(() => song.value && `${showName(transpose(song.value.key ||
     <div class="body">
       <div class="appbar"><button class="ib fill tap" aria-label="Закрыть" @click="router.back()"><Icon name="close" /></button>
         <div class="t"><h1 style="font-size:15px">{{ song?.title }}</h1><div>{{ setlist ? `Сет «${setlist.name}» · ${setIdx + 1} из ${setlist.songs.length}` : sub }}</div></div>
+        <span v-if="flash" class="pill flash">{{ flash }}</span>
         <span class="pill" :class="{ warn: !wakeOk }" :title="wakeOk ? 'Экран не гаснет во время игры' : 'Браузер не держит экран: увеличь время блокировки в настройках телефона'"><i />{{ wakeOk ? 'Не гаснет' : 'Может погаснуть' }}</span></div>
       <StateBox :loading="!song && !error" :error="error" :retry="reload" />
       <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" @click="onLyrics" />
@@ -99,6 +144,11 @@ const sub = computed(() => song.value && `${showName(transpose(song.value.key ||
         <button v-if="nextSong" class="pb tap next" @click="goSet(setIdx + 1)">Следующая: {{ nextSong.title }}<Icon name="chev" /></button>
         <span v-else class="pb next" style="background:none">Последняя песня сета</span>
       </div>
+      <div class="r"><span style="font-size:12px;color:var(--mute)">Без рук</span>
+        <button class="chip tap" :class="{ on: remote }" :aria-pressed="remote" style="height:32px;padding:0 10px;font-size:12px" @click="setRemote(!remote)">Пульт</button>
+        <button class="chip tap" :class="{ on: nod }" :aria-pressed="nod" :disabled="nodBusy" style="height:32px;padding:0 10px;font-size:12px" @click="setNod(!nod)">Кивок</button>
+        <video v-show="nod" ref="cam" class="cam" muted playsinline aria-label="Камера для кивка" />
+        <span class="prose" style="flex:1;font-size:11px;line-height:1.25">{{ nod ? 'держи лицо в кадре' : 'педаль Bluetooth работает всегда' }}</span></div>
       <div class="r"><button class="chip tap" :class="{ on: follow }" :aria-pressed="follow" @click="follow = !follow; elapsed = 0" style="height:32px;padding:0 10px;font-size:12px">По темпу</button>
         <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">1 аккорд = 1 такт · нажми на строку, чтобы перейти</span></template>
         <template v-else><span style="font-size:12px;color:var(--mute)">Скорость</span>

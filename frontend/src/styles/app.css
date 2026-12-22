@@ -469,3 +469,5 @@ a{color:inherit;text-decoration:none}
 .chk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .chk-level{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}.chk-level i{display:block;height:100%;background:var(--accent);transition:width .08s}
 .chk-link{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--accent);align-self:flex-start}.chk-link .ic{width:16px;height:16px}
+.pill.flash{background:var(--accent);color:var(--accent-ink)}
+.cam{width:44px;height:33px;border-radius:8px;object-fit:cover;transform:scaleX(-1);background:var(--surface-2);flex:none}
