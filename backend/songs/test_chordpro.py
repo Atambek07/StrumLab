@@ -87,3 +87,9 @@ def test_strip_lyrics_keeps_only_chords_and_parts():
     text = "# Куплет\n[Am]Вечер [Dm]на горы\nслова без аккордов\n\n# Припев\n[C]Ала-[G]Тоо"
     assert strip_lyrics(text) == "# Куплет\n[Am] [Dm]\n\n# Припев\n[C] [G]"
     assert "Вечер" not in strip_lyrics(text) and "слова" not in strip_lyrics(text)
+
+
+def test_site_chord_spellings():
+    raw = "intro: Cm G# Fm  G\n Cm      Fm\nЖамгыр төктү\n Dm7-5     G           Cm (G)\nБет алдымдан шамал согуп.\n| Am | C+ | x2\nслова"
+    assert to_chordpro(raw) == "# intro\n[Cm] [G#] [Fm] [G]\nЖ[Cm]амгыр тө[Fm]ктү\nБ[Dm7b5]ет алдымда[G]н шамал согу[Cm]п. [G]\nсл[Am]ова  [Caug]"
+    assert to_chordpro("Мен (сен) - биз") == "Мен (сен) - биз"

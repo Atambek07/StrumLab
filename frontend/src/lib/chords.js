@@ -11,6 +11,8 @@ export const BARRE = {
   F: '133211', Fm: '133111', F7: '131211', 'F#': '244322', 'F#m': '244222', 'F#7': '242322', Gm: '355333',
   'G#': '466544', 'G#m': '466444', Bb: 'x13331', Bbm: 'x13321', B: 'x24442', Bm: 'x24432', Cm: 'x35543',
   'C#': 'x46664', 'C#m': 'x46654', Eb: 'x68886', Ebm: 'x68876',
+  Bb7: 'x13131', Fm7: '131111', Gm7: '353333', Cm7: 'x35343', 'F#m7': '242222', 'C#m7': 'x46454', 'C#7': 'x46464', 'G#7': '464544',
+  'F#m7b5': '2x221x', Bm7b5: 'x2323x', Edim: 'xx2323',
 }
 const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
 const ALIAS = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', Ab: 'G#', 'A#': 'Bb', H: 'B', Cb: 'B', Fb: 'E' }
@@ -44,21 +46,29 @@ export const showName = (c, h) => (h ? c.replace(/^B(?!b)/, 'H') : c)
 export function chordsIn(text) {
   return [...new Set([...(text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim()).filter((c) => CHORD_RE.test(c)).map(normalize))]
 }
-export const isChordLine = (l) => !!l.trim() && l.trim().split(/\s+/).every((x) => CHORD_RE.test(x))
+// Как пишут на сайтах аккордов → как у нас: (G) → G, Dm7-5 → Dm7b5, C+ → Caug. Не аккорд → null.
+export function cleanChord(t) {
+  const c = t.replace(/^\((.+)\)$/, '$1').replace(/-5$/, 'b5').replace(/\+5?$/, 'aug')
+  return CHORD_RE.test(c) ? c : null
+}
+// Разделители и повторы в строке аккордов: | - x2 (х2)
+const FILLER = /^(\||-|–|\(?[xх×]\d+\)?|\(?\d+[xх×]\)?)$/i
+export const isChordLine = (l) => { const t = l.trim().split(/\s+/).filter((x) => x && !FILLER.test(x)); return t.length > 0 && t.every(cleanChord) }
+const bracketLine = (l) => l.trim().split(/\s+/).map(cleanChord).filter(Boolean).map((c) => '[' + c + ']').join(' ')
 
 export function toChordPro(raw) {
   const L = (raw || '').replace(/\r/g, '').replace(/\t/g, '    ').split('\n'), out = []
   for (let i = 0; i < L.length; i++) {
     const l = L[i], next = L[i + 1]
     const lab = l.match(/^\s*([^\s[][^:]{0,30}):\s+(\S.*)$/)
-    if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), lab[2].trim().split(/\s+/).map((c) => '[' + c + ']').join(' ')); continue }
+    if (lab && !isChordLine(l) && isChordLine(lab[2])) { out.push('# ' + lab[1].trim(), bracketLine(lab[2])); continue }
     if (/^\s*[^\s[].{0,30}:\s*$/.test(l) && !isChordLine(l)) { out.push('# ' + l.trim().slice(0, -1)); continue }
     if (isChordLine(l) && next != null && next.trim() && !isChordLine(next)) {
       let t = next
-      for (const m of [...l.matchAll(/\S+/g)].reverse()) { const c = m.index; t = t.padEnd(c); t = t.slice(0, c) + '[' + m[0] + ']' + t.slice(c) }
+      for (const m of [...l.matchAll(/\S+/g)].reverse()) { const ch = cleanChord(m[0]), c = m.index; if (!ch) continue; t = t.padEnd(c); t = t.slice(0, c) + '[' + ch + ']' + t.slice(c) }
       out.push(t.replace(/\s+$/, '')); i++; continue
     }
-    out.push(isChordLine(l) ? l.trim().split(/\s+/).map((c) => '[' + c + ']').join(' ') : l)
+    out.push(isChordLine(l) ? bracketLine(l) : l)
   }
   return out.join('\n')
 }
