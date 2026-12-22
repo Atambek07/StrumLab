@@ -139,7 +139,7 @@ def test_hits_catalog_by_language(seeded):
     from songs.models import Song
 
     counts = {lang: Song.objects.filter(language=lang, owner=None).count() for lang in ("kk", "ru", "en")}
-    assert counts["kk"] == 45 and counts["ru"] >= 25 and counts["en"] >= 25
+    assert counts["kk"] == 65 and counts["ru"] >= 25 and counts["en"] >= 25
     assert not Song.objects.filter(owner=None, strum=None).exists()
     assert all(s.source_url.startswith("https://") for s in Song.objects.filter(owner=None, language__in=["kk", "en"]))
     assert titles(APIClient().get("/api/songs/?lang=kk&q=козимнин")) == {"Көзімнің қарасы"}  # без казахской раскладки
