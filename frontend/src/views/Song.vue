@@ -3,6 +3,7 @@ import StateBox from '../components/StateBox.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChordDiagram from '../components/ChordDiagram.vue'
+import ChordSheet from '../components/ChordSheet.vue'
 import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
 import SegControl from '../components/SegControl.vue'
@@ -52,6 +53,15 @@ load()
 
 const map = (c) => { const t = transpose(c, shift.value); return p.settings.subs ? substitute(t) : t }
 const shown = computed(() => [...new Set((song.value?.chords || []).map(map))])
+// Карточка аккорда открывается через ?chord= — системная «назад» её закрывает, а не уходит со страницы.
+const sheet = computed(() => route.query.chord || '')
+const openChord = (c) => router.push({ query: { ...route.query, chord: c } })
+// Следующий аккорд для перехода — тот, на который в этой песне чаще всего переходят с выбранного.
+const nextOf = (c) => {
+  const seq = [...(song.value?.text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => map(m[1].trim())), n = {}
+  seq.forEach((x, i) => { if (x === c && seq[i + 1] && seq[i + 1] !== c) n[seq[i + 1]] = (n[seq[i + 1]] || 0) + 1 })
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || shown.value.find((x) => x !== c) || ''
+}
 const barre = computed(() => shown.value.filter(isBarre))
 const subbed = computed(() => (p.settings.subs ? (song.value?.chords || []).map((c) => transpose(c, shift.value)).filter((c) => SUBS[c]) : []))
 const fix = computed(() => (barre.value.length ? capoFix(song.value.chords, shift.value, p.settings.subs) : 0))
@@ -182,7 +192,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
             <template v-else><b>Без баре.</b> Все аккорды открытые</template>
           </button>
         </div>
-        <div class="cds"><ChordDiagram v-for="c in shown" :key="c" :name="c" :h="p.settings.h" /></div>
+        <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
         <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить аккорды на слух</router-link>
         <label class="strum-pick"><span>Бой</span>
           <select class="inp" :value="strum?.slug || ''" aria-label="Бой для этой песни" @change="pickStrum($event.target.value)">
@@ -224,5 +234,6 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       </template>
     </div>
     <button v-if="song" class="cta tap" @click="play"><Icon name="play" />Играть</button>
+    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="nextOf(sheet)" :h="p.settings.h" @close="router.back()" />
   </section>
 </template>
