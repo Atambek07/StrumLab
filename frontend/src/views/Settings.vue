@@ -57,6 +57,7 @@ async function logout() {
       </div>
       <div class="group"><h6>Аккорды</h6>
         <div class="it"><span>Нота Си</span><SegControl :model-value="p.settings.h" :options="[{ value: true, label: 'H' }, { value: false, label: 'B' }]" label="Нотация" @update:model-value="p.setSetting('h', $event)" /></div>
+        <div class="it"><span>Метроном — барабан<br /><em style="font-size:12px">Кахон и шейкер вместо щелчков</em></span><button class="switch tap" role="switch" :aria-checked="!!p.settings.drum" aria-label="Метроном — барабан" @click="p.setSetting('drum', !p.settings.drum)" /></div>
         <div class="it"><span>Замены для баре<br /><em style="font-size:12px">F → Fmaj7, Bm → Bm7, B → B7</em></span><button class="switch tap" role="switch" :aria-checked="p.settings.subs" aria-label="Замены для баре" @click="p.setSetting('subs', !p.settings.subs)" /></div>
       </div>
       <div class="group"><h6>Песни</h6>

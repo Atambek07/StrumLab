@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capoFix, chordKind, chordsIn, fingerMoves, fingering, isBarre, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
+import { capoFix, chordKind, chordsIn, fingerMoves, fingering, isBarre, nextChords, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
 
 describe('chords', () => {
   it('transposes like the backend', () => {
@@ -118,5 +118,13 @@ describe('как на сервере', () => {
     expect(moveCost('Am', 'C')).toBeLessThan(moveCost('Am', 'Dm'))
     expect(moveCost('C', 'F')).toBeGreaterThan(moveCost('Am', 'Dm'))
     expect(hardMoves('[Am]а [C]б [Am]в [F]г [C]д').map((m) => m.a + '→' + m.b)[0]).toBe('Am→F')
+  })
+})
+
+describe('nextChords', () => {
+  it('считает песни, которым не хватает одного аккорда', () => {
+    const songs = [{ text: '[Am] [C] [G]' }, { text: '[Am] [G] [Bm]' }, { text: '[Am] [Bm] [E]' }, { text: '[Am] [C]' }]
+    expect(nextChords(songs, ['Am', 'C', 'G'])).toEqual([{ chord: 'Bm7', songs: 1 }])
+    expect(nextChords(songs, ['Am', 'C'])).toEqual([{ chord: 'G', songs: 1 }])
   })
 })

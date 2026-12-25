@@ -89,6 +89,30 @@ function clickAt(t, acc) {
   o.connect(g).connect(out); o.start(t); o.stop(t + 0.06)
 }
 
+// Ритм вместо щелчков: кахон (бас на 1 и 3, шлепок на 2 и 4) и шейкер между долями.
+let drum = false
+export const setDrum = (on) => { drum = !!on }
+function kick(t) {
+  const o = ac.createOscillator(), g = ac.createGain()
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12)
+  g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25)
+  o.connect(g).connect(out); o.start(t); o.stop(t + 0.26)
+}
+function hiss(t, v, freq, len, type = 'highpass') {
+  const n = (ac.sampleRate * len) | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0)
+  for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2
+  const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter()
+  f.type = type; f.frequency.value = freq; g.gain.value = v; s.buffer = b
+  s.connect(f).connect(g).connect(out); s.start(t)
+}
+function drumAt(t, i, per, beatsInBar) {
+  const beat = Math.floor(i / per) % beatsInBar
+  if (i % per === 0) {
+    if (beatsInBar === 3 ? beat === 0 : beat % 2 === 0) kick(t)
+    else { hiss(t, 0.5, 1800, 0.12, 'bandpass'); kick(t) }
+  } else hiss(t, 0.08, 6000, 0.05)
+}
+
 // Бой по восьмым: звук планируется вперёд (точно), подсветка доли догоняет через setTimeout.
 export function createBeat() {
   let timer = 0
@@ -103,7 +127,8 @@ export function createBeat() {
       while (next < ac.currentTime + 0.12) {
         const idx = i % pattern.length, ch = chords[Math.floor(i / bar) % chords.length], at = next
         if (pattern[idx] !== '-') hit(pattern[idx], ch, at)
-        if (metronome && i % per === 0) clickAt(at, i % bar === 0) // щелчок на каждую долю, сильная доля громче
+        if (metronome && drum) drumAt(at, i, per, bar / per)
+        else if (metronome && i % per === 0) clickAt(at, i % bar === 0) // щелчок на каждую долю, сильная доля громче
         setTimeout(() => state.on && onStep(idx, ch), Math.max(0, (at - ac.currentTime) * 1000))
         next += slot; i++
       }

@@ -126,7 +126,7 @@ def test_kyrgyz_catalog(seeded):
     from songs.models import Song
 
     ky = Song.objects.filter(language="ky", owner=None)
-    assert ky.count() == 128
+    assert ky.count() == 269
     assert ky.filter(artist="Эрлан Андашев").count() == 7 and ky.filter(artist="Мирбек Атабеков").count() == 23
     # только аккорды и подписи частей, без слов песни
     assert all(line.startswith("#") or not line.replace("[", " ").replace("]", " ").split() or all(t[:1] in "ABCDEFGH" for t in line.replace("[", " ").replace("]", " ").split())
@@ -139,7 +139,7 @@ def test_hits_catalog_by_language(seeded):
     from songs.models import Song
 
     counts = {lang: Song.objects.filter(language=lang, owner=None).count() for lang in ("kk", "ru", "en")}
-    assert counts["kk"] == 65 and counts["ru"] == 18 and counts["en"] == 46
+    assert counts["kk"] == 65 and counts["ru"] == 76 and counts["en"] == 46
     assert Song.objects.filter(owner=None, language="other").count() == 16  # Bella Ciao, Bésame mucho, Alors on danse…
     assert not Song.objects.filter(owner=None, strum=None).exists()
     assert all(s.source_url.startswith("https://") for s in Song.objects.filter(owner=None, language__in=["kk", "en"]))
