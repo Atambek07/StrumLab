@@ -84,6 +84,16 @@ const subbed = computed(() => (p.settings.subs ? (song.value?.chords || []).map(
 const fix = computed(() => (barre.value.length ? capoFix(song.value.chords, shift.value, p.settings.subs) : 0))
 const capo = computed(() => (song.value?.capo || 0) + capoAdd.value)
 
+// Сверка с оригиналом (отрывок Deezer): оригинал звучит на orig_shift полутонов выше записанных аккордов.
+const origDelta = computed(() => (song.value?.orig_shift == null ? 0 : song.value.orig_shift - shift.value - capoAdd.value))
+const semis = (n) => { const a = Math.abs(n); return a === 1 ? 'полтона' : a === 2 ? 'тон' : a % 2 === 0 ? `${a / 2} тона` : `${a} полутона` }
+function asOriginal() {
+  const want = song.value.orig_shift
+  if (want - shift.value >= 0 && want - shift.value <= 7) capoAdd.value = want - shift.value // те же аккорды, только капо
+  else { shift.value = want; capoAdd.value = 0 }
+  toast(capoAdd.value ? `Капо на ${capo.value} лад — звучит как в записи` : 'Тон как в записи')
+}
+
 function hint() {
   const k = fix.value // fix пересчитается после сдвига тона
   if (k > 0) { shift.value -= k; capoAdd.value += k; toast(`Капо на ${capo.value} лад — баре нет`) }
@@ -220,7 +230,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       <template v-if="song">
         <div class="meta">
           <div><small>Тон</small><b class="c">{{ showName(transpose(song.key || '?', shift), p.settings.h) }}</b></div>
-          <div><small>Капо</small><b>{{ capo }}</b></div>
+          <div><small>Капо</small><b>{{ capo || "нет" }}</b></div>
           <router-link v-if="strum" :to="`/strum/${strum.slug}`" class="tap" style="background:var(--surface);border-radius:12px;padding:8px 6px;text-align:center"><small style="display:block;font-size:11px;color:var(--mute)">Бой</small><b style="font-size:12px">{{ strum.name.toLowerCase() }}</b></router-link>
           <div v-else><small>Бой</small><b style="font-size:12px;font-family:var(--f-ui)">не выбран</b></div>
           <div><small>Темп</small><b>{{ song.bpm || strum?.default_bpm || '—' }}</b></div>
@@ -235,6 +245,8 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
             <template v-else><b>Без баре.</b> Все аккорды открытые</template>
           </button>
         </div>
+        <p v-if="origDelta" class="orig-hint">В записи песня звучит на {{ semis(origDelta) }} {{ origDelta > 0 ? 'выше' : 'ниже' }}. <button class="linkish tap" @click="asOriginal">Как в оригинале</button></p>
+        <p v-if="song.chords_doubt" class="orig-hint warn">Аккорды почти не совпали с записью при проверке — могут быть неточные. Нажми на аккорд, чтобы заменить.</p>
         <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
         <div class="song-links"><router-link :to="{ path: `/song/${song.id}/learn`, query: { shift } }" class="chk-link tap"><Icon name="study" />Учить по частям</router-link>
           <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link>

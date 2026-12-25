@@ -478,3 +478,4 @@ a{color:inherit;text-decoration:none}
 .by-text{flex:none;align-self:center;font-size:11px;font-weight:600;color:var(--accent);background:var(--mark);border-radius:8px;padding:2px 6px}
 .linkish{background:none;border:0;padding:0;color:var(--accent,var(--chord));text-decoration:underline;font:inherit;cursor:pointer}
 .fixed-note{font-size:13px}
+.orig-hint{margin:0;font-size:13px;color:var(--mute)}.orig-hint.warn{color:var(--warn)}

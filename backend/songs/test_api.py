@@ -172,3 +172,12 @@ def test_catalog_ids_are_stable_and_unique(seeded, tmp_path, monkeypatch):
     monkeypatch.setattr(seed, "DATA", tmp_path)
     with pytest.raises(seed.CommandError):
         seed.catalog()
+
+
+def test_export_has_original_check(seeded, tmp_path):
+    import json
+    out = tmp_path / "c.json"
+    call_command("export_catalog", out=str(out), verbosity=0)
+    songs = json.loads(out.read_text())["songs"]
+    assert all("orig_shift" in s and isinstance(s["chords_doubt"], bool) for s in songs)
+    assert any(s["orig_shift"] for s in songs) and any(s["chords_doubt"] for s in songs)

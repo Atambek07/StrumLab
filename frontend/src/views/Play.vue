@@ -141,7 +141,7 @@ async function setNod(on) {
     stopNod = stop; toast('Кивни — пролистаю дальше. Телефон на подставке, лицо в кадре.') } catch (e) { nod.value = false; toast(e.message) } finally { nodBusy.value = false }
 }
 if (remote.value) setRemote(true)
-const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
+const sub = computed(() => song.value && showName(transpose(song.value.key || "?", shift), p.settings.h) + (+capo ? ` · капо ${capo}` : ""))
 </script>
 
 <template>
