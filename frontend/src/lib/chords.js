@@ -12,7 +12,7 @@ export const BARRE = {
   'G#': '466544', 'G#m': '466444', Bb: 'x13331', Bbm: 'x13321', B: 'x24442', Bm: 'x24432', Cm: 'x35543',
   'C#': 'x46664', 'C#m': 'x46654', Eb: 'x68886', Ebm: 'x68876',
   Bb7: 'x13131', Fm7: '131111', Gm7: '353333', Cm7: 'x35343', 'F#m7': '242222', 'C#m7': 'x46454', 'C#7': 'x46464', 'G#7': '464544', Eb7: 'x68686', Ebm7: 'x68676', 'G#m7': '464444', F6: 'xx3231', 'F#dim': 'xx4545', 'C#m7b5': 'x4545x', Gm7b5: '3x332x',
-  'F#m7b5': '2x221x', Bm7b5: 'x2323x', Edim: 'xx2323',
+  'F#m7b5': '2x221x', Bm7b5: 'x2323x', Edim: 'xx2323', Em7b5: 'x7878x', Bbmaj7: 'x13231', Bdim: 'x2343x', 'F#sus4': '244422', Ebsus4: 'x68896', 'Ebm7b5': 'x6767x',
 }
 const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
 const ALIAS = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', Ab: 'G#', 'A#': 'Bb', H: 'B', Cb: 'B', Fb: 'E' }
@@ -189,6 +189,17 @@ export function songParts(text) {
   let k = 0
   return parts.map((p) => ({ name: p.name || `Часть ${++k}`, text: p.lines.join('\n'), chords: [...p.lines.join('\n').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim()).filter((c) => CHORD_RE.test(c)) }))
     .filter((p) => p.chords.length)
+}
+
+// Какой аккорд выучить следующим: для песен, где не хватает ровно одного аккорда, — сколько песен он откроет.
+// Сравнение как в фильтре «Мои аккорды»: через замену (F → Fmaj7 и т. п.).
+export function nextChords(songs, known, n = 3) {
+  const k = new Set([...known, ...known.map(substitute)]), count = {}
+  for (const s of songs) {
+    const miss = [...new Set(chordsIn(s.text).map(substitute))].filter((c) => !k.has(c))
+    if (miss.length === 1) count[miss[0]] = (count[miss[0]] || 0) + 1
+  }
+  return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, n).map(([chord, songs]) => ({ chord, songs }))
 }
 
 // Насколько трудно перейти с a на b: сколько пальцев переставлять, плюс баре. Для «трудных переходов песни».

@@ -6,6 +6,7 @@ import Icon from './components/Icon.vue'
 import { transition } from './router'
 import { toast, toastState } from './lib/toast'
 import { setVoicings } from './lib/chords'
+import { setDrum } from './lib/audio'
 import { useProgress } from './stores/progress'
 import { useLibrary } from './stores/library'
 import { ROAD } from './content/learning'
@@ -17,6 +18,7 @@ const TABS = [['songs', '/', 'songs', 'Песни'], ['search', '/search', 'sear
 
 watchEffect(() => {
   setVoicings(p.settings.voicings)
+  setDrum(p.settings.drum)
   document.documentElement.dataset.theme = p.settings.theme
   document.documentElement.style.setProperty('--lyr', p.settings.font + 'px')
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', p.settings.theme === 'light' ? '#faf6f0' : '#14100d')

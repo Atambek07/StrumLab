@@ -8,6 +8,7 @@ import StrumRow from '../components/StrumRow.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
 import { hardMoves, parseChordPro, showName, songParts, substitute, timeline, transpose } from '../lib/chords'
+import { startListening } from '../lib/listen'
 import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 
@@ -33,13 +34,37 @@ const steps = computed(() => (cur.value ? timeline(parseChordPro(cur.value.text)
 const active = computed(() => (bar.value >= 0 ? steps.value[bar.value % Math.max(steps.value.length, 1)] : null))
 
 const beat = createBeat(), dot = ref(-1)
+// «Слушать меня»: телефон молчит (только метроном), слушает гитару и проверяет каждый удар по текущему аккорду.
+const listen = ref(false), micError = ref(''), score = ref(null)
+let stopMic = null, now = '', prev = '', fresh = false, starting = false, gone = false
+async function startMic() {
+  score.value = { ok: 0, all: 0, bad: {} }
+  stopMic = await startListening({ chord: () => now, onResult: (r) => {
+    if (!r) return
+    const key = fresh && prev && prev !== now ? `${prev} → ${now}` : now
+    fresh = false
+    score.value.all++
+    if (r.clean) score.value.ok++; else score.value.bad[key] = (score.value.bad[key] || 0) + 1
+  } })
+}
+const worst = computed(() => Object.entries(score.value?.bad || {}).sort((a, b) => b[1] - a[1]).slice(0, 3))
 let bars = 0
-function toggle() {
-  if (beat.state.on) { beat.stop(); playing.value = false; bar.value = -1; dot.value = -1; return }
-  bars = 0; loops.value = 0; bar.value = 0
-  beat.start(() => ({ pattern: strum.value?.steps || 'D-DU-UDU', bpm: tempo.value, metronome: true, chords: cur.value.chords.map(map),
-    onStep: (i) => {
+async function toggle() {
+  if (beat.state.on) { beat.stop(); stopMic?.(); stopMic = null; playing.value = false; bar.value = -1; dot.value = -1; return }
+  if (starting) return // ждём разрешения на микрофон: второе нажатие не открывает второй микрофон
+  micError.value = ''
+  if (listen.value) {
+    starting = true
+    try { await startMic() } catch (e) { micError.value = e.message; return } finally { starting = false }
+    if (gone) { stopMic?.(); return } // ушли с экрана, пока телефон спрашивал разрешение
+  }
+  bars = 0; loops.value = 0; bar.value = 0; now = ''; prev = ''
+  const pattern = () => { const s = strum.value?.steps || 'D-DU-UDU'; return listen.value ? s.replace(/[^-]/g, '-') : s }
+  // Со «Слушать меня» метроном — только тихий щелчок: барабан микрофон принял бы за удар по струнам.
+  beat.start(() => ({ pattern: pattern(), bpm: tempo.value, metronome: listen.value ? 'click' : true, chords: cur.value.chords.map(map),
+    onStep: (i, ch) => {
       dot.value = i
+      if (ch !== now) { prev = now; now = ch; fresh = true }
       if (i !== 0) return
       bar.value = bars++
       const n = cur.value.chords.length
@@ -51,7 +76,7 @@ function toggle() {
   playing.value = true
 }
 watch(part, () => { if (beat.state.on) toggle(); loops.value = 0 })
-onBeforeUnmount(() => beat.stop())
+onBeforeUnmount(() => { gone = true; beat.stop(); stopMic?.() })
 const setPct = (d) => (pct.value = Math.max(40, Math.min(120, pct.value + d)))
 const openSheet = (a, b) => router.push({ path: `/song/${id}`, query: { chord: a, to: b } })
 </script>
@@ -80,6 +105,16 @@ const openSheet = (a, b) => router.push({ path: `/song/${id}`, query: { chord: a
             <button class="ib fill tap" aria-label="Быстрее" @click="setPct(5)">+</button>
             <button class="chip tap" :class="{ on: auto }" :aria-pressed="auto" @click="auto = !auto">Ускорять сам</button>
           </div>
+          <div class="lr-listen">
+            <button class="chip tap" :class="{ on: listen }" :aria-pressed="listen" :disabled="playing" @click="listen = !listen"><Icon name="sound" />Слушать меня</button>
+            <small v-if="listen && !playing">Телефон не играет, только метроном. Играй сам — он проверит каждую смену.</small>
+          </div>
+          <p v-if="micError" class="prose err">{{ micError }}</p>
+          <div v-if="score && score.all" class="lr-score" role="status">
+            <b>Чисто {{ score.ok }} из {{ score.all }} ударов ({{ Math.round((score.ok / score.all) * 100) }}%)</b>
+            <span v-if="worst.length">Сбиваешься: <template v-for="([k, n], j) in worst" :key="k">{{ j ? ', ' : '' }}<i>{{ k }}</i> ({{ n }})</template></span>
+            <span v-else>Без ошибок — можно быстрее.</span>
+          </div>
           <p class="prose">{{ playing ? `Круг ${loops + 1}. ${auto ? 'Каждые 2 круга темп +5%.' : ''}` : 'Нажми «Играть часть»: она пойдёт по кругу с боем и метрономом, аккорд подсвечивается.' }}</p>
           <StrumRow v-if="strum" :pattern="strum.steps" :active="dot" compact />
           <LyricsView :text="cur.text" :map="map" :h="p.settings.h" :active="active" />
@@ -95,5 +130,8 @@ const openSheet = (a, b) => router.push({ path: `/song/${id}`, query: { chord: a
 .lr-move{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lr-move span{flex:1;font:700 15px var(--f-chord);color:var(--chord);min-width:90px}
 .lr-move>*:not(span){display:inline-flex;align-items:center}
 .lr-tempo{display:flex;gap:10px;align-items:center}.lr-tempo>div{flex:1;text-align:center}
+.lr-listen{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lr-listen small{color:var(--mute);font-size:12px;flex:1}
+.lr-score{background:var(--surface);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}.lr-score i{font-style:normal;font-weight:700;color:var(--chord)}
+.err{color:var(--warn)}
 .lr-tempo b{display:block;font:700 28px var(--f-chord)}.lr-tempo small{color:var(--mute);font-size:12px}
 </style>

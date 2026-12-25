@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from songs.chordpro import OPEN, difficulty
@@ -13,7 +13,7 @@ BARRE = {
     "Gm": "355333", "G#": "466544", "G#m": "466444", "Bb": "x13331", "Bbm": "x13321", "B": "x24442",
     "Bm": "x24432", "Cm": "x35543", "C#": "x46664", "C#m": "x46654", "Eb": "x68886", "Ebm": "x68876",
     "Bb7": "x13131", "Fm7": "131111", "Gm7": "353333", "Cm7": "x35343", "F#m7": "242222", "C#m7": "x46454", "C#7": "x46464",
-    "G#7": "464544", "Eb7": "x68686", "Ebm7": "x68676", "G#m7": "464444", "F6": "xx3231", "F#dim": "xx4545", "C#m7b5": "x4545x", "Gm7b5": "3x332x", "F#m7b5": "2x221x", "Bm7b5": "x2323x", "Edim": "xx2323",
+    "G#7": "464544", "Eb7": "x68686", "Ebm7": "x68676", "G#m7": "464444", "F6": "xx3231", "F#dim": "xx4545", "C#m7b5": "x4545x", "Gm7b5": "3x332x", "F#m7b5": "2x221x", "Bm7b5": "x2323x", "Edim": "xx2323", "Em7b5": "x7878x", "Bbmaj7": "x13231", "Bdim": "x2343x", "F#sus4": "244422", "Ebsus4": "x68896", "Ebm7b5": "x6767x",
 }
 SUBS = [("F", "Fmaj7", "Мягче звучит, подходит почти везде"), ("Bm", "Bm7", "Или капо на 2 лад и Am"), ("B", "B7", "Открытая аппликатура")]
 STRUMS = [
@@ -40,6 +40,18 @@ CATALOG = {"kyrgyz.json": Song.Lang.KY, "kazakh.json": Song.Lang.KK, "russian.js
            "world.json": Song.Lang.OTHER}  # итальянские, испанские, французские
 
 
+def catalog():
+    """Песни из data/ как (язык, песня). Номер песни (id) задан в data и не меняется: на него ссылаются «Мои» и прогресс на телефоне."""
+    out, seen = [], set()
+    for name, lang in CATALOG.items():
+        for s in json.loads((DATA / name).read_text(encoding="utf-8")):
+            if not isinstance(s.get("id"), int) or s["id"] in seen:
+                raise CommandError(f"{name}: «{s['title']}» без номера или номер {s.get('id')} повторяется — дай следующий свободный")
+            seen.add(s["id"])
+            out.append((lang, s))
+    return out
+
+
 def chords_text(sections):
     lines = []
     for name, chords in sections:
@@ -64,15 +76,14 @@ class Command(BaseCommand):
             strums[slug], _ = StrumPattern.objects.update_or_create(slug=slug, defaults=dict(
                 name=name, kind=kind, meter=meter, steps=steps, default_bpm=bpm, level=level, how=how, order=i))
         keep = set()
-        for name, lang in CATALOG.items():
-            for s in json.loads((DATA / name).read_text(encoding="utf-8")):
-                text = chords_text(s["sections"])
-                d = difficulty(text)
-                keep.add((s["title"], s["artist"]))
-                Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
-                    language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True, bpm=s.get("bpm"),
-                    level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
-                    strum_source=s.get("strum_source", Song.StrumSource.SUGGESTED)))  # «source» — бой указан на странице источника, иначе «шестёрка» как предложение
+        for lang, s in catalog():
+            text = chords_text(s["sections"])
+            d = difficulty(text)
+            keep.add((s["title"], s["artist"]))
+            Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
+                language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True, bpm=s.get("bpm"),
+                level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
+                strum_source=s.get("strum_source", Song.StrumSource.SUGGESTED)))  # «source» — бой указан на странице источника, иначе «шестёрка» как предложение
         # Песни, убранные из data/, уходят и из базы (вместе со статусами пользователей на них).
         gone = [x.id for x in Song.objects.filter(owner=None) if (x.title, x.artist) not in keep]
         Song.objects.filter(id__in=gone).delete()

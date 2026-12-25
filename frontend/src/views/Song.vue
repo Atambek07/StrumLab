@@ -11,6 +11,7 @@ import StrumRow from '../components/StrumRow.vue'
 import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
+import { findPreview } from '../lib/preview'
 import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
 import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
 import { canLoad, loadText, withText } from '../lib/texts'
@@ -24,8 +25,10 @@ const song = ref(null), error = ref(''), strum = ref(null), strums = ref([]), lo
 const shift = ref(0), capoAdd = ref(0)
 const entry = computed(() => song.value && lib.entry(song.value.id))
 const beat = createBeat(), step = ref(-1)
+const orig = ref(null), origBusy = ref(false), origError = ref('') // отрывок оригинала
 
 async function load() {
+  orig.value?.pause(); orig.value = null; origError.value = '' // отрывок прошлой песни не играет поверх новой
   error.value = ''; loading.value = true
   try {
     song.value = route.params.id === 'web' ? await webSong(route.query.url) : await getSong(route.params.id)
@@ -144,6 +147,17 @@ async function share() {
   } catch (e) { toast(e.message) } finally { sharing.value = false }
 }
 const printSong = () => window.print()
+// Отрывок оригинала: сверить тон и ритм. Играет поверх, не сохраняется.
+async function toggleOrig() {
+  if (orig.value) { orig.value.pause(); orig.value = null; return }
+  origBusy.value = true; origError.value = ''
+  try {
+    const a = new Audio(await findPreview(song.value.title, song.value.artist))
+    a.onended = () => (orig.value = null)
+    await a.play(); orig.value = a
+  } catch (e) { origError.value = e.message } finally { origBusy.value = false }
+}
+onBeforeUnmount(() => orig.value?.pause())
 const STRUM_SRC = { source: 'из источника', suggested: 'предложен', verified: 'проверено мной' }
 // Свой бой для песни: хранится в настройках по id песни (как скорость прокрутки), каталог не меняется.
 const myStrum = computed(() => !!song.value && !!p.settings.strums?.[song.value.id])
@@ -209,7 +223,9 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
         </div>
         <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
         <div class="song-links"><router-link :to="{ path: `/song/${song.id}/learn`, query: { shift } }" class="chk-link tap"><Icon name="study" />Учить по частям</router-link>
-          <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link></div>
+          <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link>
+          <button v-if="!song.is_own" class="chk-link tap" :aria-pressed="!!orig" :disabled="origBusy" @click="toggleOrig"><Icon :name="orig ? 'pause' : 'play'" />{{ origBusy ? 'Ищу…' : orig ? 'Стоп' : 'Оригинал, 30 сек' }}</button></div>
+        <p v-if="origError" class="prose" style="color:var(--warn)">{{ origError }}</p>
         <label class="strum-pick"><span>Бой</span>
           <select class="inp" :value="strum?.slug || ''" aria-label="Бой для этой песни" @change="pickStrum($event.target.value)">
             <option v-if="!song.strum" value="">Не выбран</option>
