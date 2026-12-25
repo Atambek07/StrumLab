@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from songs.chordpro import OPEN, difficulty
@@ -40,6 +40,18 @@ CATALOG = {"kyrgyz.json": Song.Lang.KY, "kazakh.json": Song.Lang.KK, "russian.js
            "world.json": Song.Lang.OTHER}  # итальянские, испанские, французские
 
 
+def catalog():
+    """Песни из data/ как (язык, песня). Номер песни (id) задан в data и не меняется: на него ссылаются «Мои» и прогресс на телефоне."""
+    out, seen = [], set()
+    for name, lang in CATALOG.items():
+        for s in json.loads((DATA / name).read_text(encoding="utf-8")):
+            if not isinstance(s.get("id"), int) or s["id"] in seen:
+                raise CommandError(f"{name}: «{s['title']}» без номера или номер {s.get('id')} повторяется — дай следующий свободный")
+            seen.add(s["id"])
+            out.append((lang, s))
+    return out
+
+
 def chords_text(sections):
     lines = []
     for name, chords in sections:
@@ -64,15 +76,14 @@ class Command(BaseCommand):
             strums[slug], _ = StrumPattern.objects.update_or_create(slug=slug, defaults=dict(
                 name=name, kind=kind, meter=meter, steps=steps, default_bpm=bpm, level=level, how=how, order=i))
         keep = set()
-        for name, lang in CATALOG.items():
-            for s in json.loads((DATA / name).read_text(encoding="utf-8")):
-                text = chords_text(s["sections"])
-                d = difficulty(text)
-                keep.add((s["title"], s["artist"]))
-                Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
-                    language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True, bpm=s.get("bpm"),
-                    level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
-                    strum_source=s.get("strum_source", Song.StrumSource.SUGGESTED)))  # «source» — бой указан на странице источника, иначе «шестёрка» как предложение
+        for lang, s in catalog():
+            text = chords_text(s["sections"])
+            d = difficulty(text)
+            keep.add((s["title"], s["artist"]))
+            Song.objects.update_or_create(title=s["title"], artist=s["artist"], owner=None, defaults=dict(
+                language=lang, key=s["key"], text=text, strum=strums[s.get("strum", "six")], is_popular=True, bpm=s.get("bpm"),
+                level="easy" if d <= 2 else "medium" if d == 3 else "hard", source_url=s["source_url"],
+                strum_source=s.get("strum_source", Song.StrumSource.SUGGESTED)))  # «source» — бой указан на странице источника, иначе «шестёрка» как предложение
         # Песни, убранные из data/, уходят и из базы (вместе со статусами пользователей на них).
         gone = [x.id for x in Song.objects.filter(owner=None) if (x.title, x.artist) not in keep]
         Song.objects.filter(id__in=gone).delete()

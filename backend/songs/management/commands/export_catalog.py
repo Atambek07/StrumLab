@@ -11,6 +11,8 @@ from django.core.management.base import BaseCommand
 from songs.models import ChordSubstitution, Song, StrumPattern
 from songs.serializers import StrumSerializer
 
+from .seed import catalog
+
 OUT = settings.BASE_DIR.parent / "frontend" / "src" / "content" / "catalog.json"
 
 
@@ -21,12 +23,14 @@ class Command(BaseCommand):
         parser.add_argument("--out", default=str(OUT))
 
     def handle(self, *args, out, **opts):
+        ids = {(s["title"], s["artist"]): s["id"] for _, s in catalog()}  # номер из data, а не из локальной базы
         songs = [
-            {"id": s.id, "title": s.title, "artist": s.artist, "language": s.language, "key": s.key, "capo": s.capo, "bpm": s.bpm,
+            {"id": ids[(s.title, s.artist)], "title": s.title, "artist": s.artist, "language": s.language, "key": s.key, "capo": s.capo, "bpm": s.bpm,
              "strum": s.strum.slug if s.strum else None, "strum_source": s.strum_source, "text": s.text, "level": s.level,
              "is_popular": s.is_popular, "source_url": s.source_url}
             for s in Song.objects.filter(owner=None).select_related("strum").order_by("id")
         ]
+        songs.sort(key=lambda x: x["id"])
         data = {
             "strums": StrumSerializer(StrumPattern.objects.all(), many=True).data,
             "substitutions": list(ChordSubstitution.objects.values("chord", "replacement", "note")),

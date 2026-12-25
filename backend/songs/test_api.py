@@ -155,3 +155,20 @@ def test_strum_from_source_pages(seeded):
     # остальные бои — предложение по ритму песни, а не «шестёрка» всем подряд
     sug = {s.title: s.strum.slug for s in Song.objects.filter(owner=None, strum_source="suggested").exclude(strum__slug="six").select_related("strum")}
     assert sug["Bamboleo"] == "six-mute" and sug["House of the Rising Sun"] == "pick-6" and sug["Blinding Lights"] == "eight" and len(sug) >= 45
+
+
+def test_catalog_ids_are_stable_and_unique(seeded, tmp_path, monkeypatch):
+    # Номер песни в офлайн-каталоге берётся из data/, а не из базы: на него ссылаются «Мои» на телефоне.
+    import json
+    from songs.management.commands import seed
+    out = tmp_path / "c.json"
+    call_command("export_catalog", out=str(out), verbosity=0)
+    want = {(s["title"], s["artist"]): s["id"] for _, s in seed.catalog()}
+    got = {(s["title"], s["artist"]): s["id"] for s in json.loads(out.read_text())["songs"]}
+    assert got == want
+    dup = tmp_path / "dup.json"
+    dup.write_text('[{"id":1,"title":"A"},{"id":1,"title":"B"}]')
+    monkeypatch.setattr(seed, "CATALOG", {"dup.json": Song.Lang.RU})
+    monkeypatch.setattr(seed, "DATA", tmp_path)
+    with pytest.raises(seed.CommandError):
+        seed.catalog()
