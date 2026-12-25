@@ -23,11 +23,14 @@ class Command(BaseCommand):
         parser.add_argument("--out", default=str(OUT))
 
     def handle(self, *args, out, **opts):
-        ids = {(s["title"], s["artist"]): s["id"] for _, s in catalog()}  # номер из data, а не из локальной базы
+        data_songs = {(s["title"], s["artist"]): s for _, s in catalog()}  # номер и сверка с оригиналом — из data, а не из локальной базы
+        ids = {k: s["id"] for k, s in data_songs.items()}
         songs = [
             {"id": ids[(s.title, s.artist)], "title": s.title, "artist": s.artist, "language": s.language, "key": s.key, "capo": s.capo, "bpm": s.bpm,
              "strum": s.strum.slug if s.strum else None, "strum_source": s.strum_source, "text": s.text, "level": s.level,
-             "is_popular": s.is_popular, "source_url": s.source_url}
+             "is_popular": s.is_popular, "source_url": s.source_url,
+             # Сверка с отрывком оригинала: на сколько полутонов оригинал выше аккордов; аккорды почти не совпали со звуком.
+             "orig_shift": data_songs[(s.title, s.artist)].get("orig_shift"), "chords_doubt": bool(data_songs[(s.title, s.artist)].get("chords_doubt"))}
             for s in Song.objects.filter(owner=None).select_related("strum").order_by("id")
         ]
         songs.sort(key=lambda x: x["id"])

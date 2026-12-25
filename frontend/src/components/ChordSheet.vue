@@ -2,12 +2,12 @@
 import { computed, ref, watch } from 'vue'
 import ChordMorph from './ChordMorph.vue'
 import { strum } from '../lib/audio'
-import { SUBS, chordKind, fingerMoves, fingering, isBarre, shapeOf, showName } from '../lib/chords'
+import { CHORD_RE, SUBS, chordKind, fixOptions, fingerMoves, fingering, isBarre, normalize, shapeOf, showName } from '../lib/chords'
 import { NOTE_RU, chordStrings } from '../lib/listen'
 
 // Карточка аккорда: как держать (пальцы), что это за аккорд, и как перейти на следующий аккорд песни — с анимацией.
-const props = defineProps({ chord: String, chords: { type: Array, default: () => [] }, next: String, h: Boolean })
-defineEmits(['close'])
+const props = defineProps({ chord: String, chords: { type: Array, default: () => [] }, next: String, h: Boolean, fixable: Boolean })
+const emit = defineEmits(['close', 'fix'])
 const FINGER = ['', 'указательный', 'средний', 'безымянный', 'мизинец']
 const str = (i) => `${6 - i}-й струне`, strFrom = (i) => `${6 - i}-й струны`, strTo = (i) => `${6 - i}-ю струну`
 const to = ref(props.next)
@@ -57,6 +57,11 @@ const others = computed(() => props.chords.filter((c) => c !== props.chord && sh
 const listen = (c) => strum(c, { vol: 0.08 })
 function listenMove() { strum(props.chord, { vol: 0.08 }); strum(to.value, { vol: 0.08, at: 1.2 }) }
 const name = (c) => showName(c, props.h)
+// Неправильный аккорд в песне: заменить везде в этой песне (только у тебя).
+const fixing = ref(false), own = ref('')
+const options = computed(() => fixOptions(props.chord))
+const ownOk = computed(() => CHORD_RE.test(own.value.trim().replace(/^H/, 'B')))
+const fix = (c) => { emit('fix', normalize(c.trim().replace(/^H/, 'B'))); fixing.value = false; own.value = '' }
 </script>
 
 <template>
@@ -78,6 +83,17 @@ const name = (c) => showName(c, props.h)
           <ul class="cs-tips"><li v-for="t in tips" :key="t">{{ t }}</li></ul>
         </template>
         <p v-else class="prose">Для {{ name(chord) }} пока нет схемы.</p>
+        <div v-if="fixable" class="cs-fix">
+          <button class="ghost-btn tap" :aria-expanded="fixing" @click="fixing = !fixing">Аккорд неправильный? Заменить</button>
+          <template v-if="fixing">
+            <small>Заменится везде в этой песне, только у тебя.</small>
+            <div class="chips"><button v-for="c in options" :key="c" class="chip tap" @click="fix(c)">{{ name(c) }}</button></div>
+            <form class="cs-own" @submit.prevent="ownOk && fix(own)">
+              <input v-model="own" class="inp" placeholder="Свой, например F#m7" aria-label="Свой аккорд" autocapitalize="characters" />
+              <button class="ghost-btn tap" :disabled="!ownOk">Заменить</button>
+            </form>
+          </template>
+        </div>
 
         <template v-if="shape && others.length">
           <h3>Переход {{ name(chord) }} → {{ name(to || '') }}</h3>
@@ -110,6 +126,8 @@ const name = (c) => showName(c, props.h)
 .cs-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.cs-actions>*{display:inline-flex;align-items:center}
 .cs-tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 .cs-legend{margin:0;text-align:center;font-size:12px;color:var(--mute);display:flex;gap:10px;justify-content:center;align-items:center}
+.cs-fix{display:flex;flex-direction:column;gap:8px;align-items:center}.cs-fix small{color:var(--mute);font-size:12px}
+.cs-own{display:flex;gap:8px;width:100%}.cs-own .inp{flex:1}
 .lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:-6px}.lg.stay{background:var(--ok)}.lg.slide{background:var(--slide)}.lg.move{background:var(--chord)}
 @keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion: reduce){.csheet,.csheet-bg{animation:none}}

@@ -31,6 +31,16 @@ export function transpose(c, k) {
   if (!p || NOTES.indexOf(p.r) < 0) return c
   return NOTES[(NOTES.indexOf(p.r) + k + 120) % 12] + p.s
 }
+// Свои исправления аккордов песни ({ было: стало } в исходной тональности), хранятся в настройках по id песни.
+export const fixChord = (fixes, c) => (fixes && fixes[c]) || c
+// Варианты замены для неправильного аккорда: мажор/минор, септаккорд, на полтона и тон выше/ниже.
+export function fixOptions(c) {
+  const p = splitChord(c)
+  if (!p) return []
+  const minor = p.s.startsWith('m') && !p.s.startsWith('maj')
+  const base = [p.r + (minor ? '' : 'm'), p.r + (minor ? 'm7' : '7'), transpose(c, 1), transpose(c, -1), transpose(c, 2), transpose(c, -2)]
+  return [...new Set(base.map(normalize))].filter((x) => x !== normalize(c))
+}
 export const substitute = (c) => SUBS[normalize(c)] || normalize(c)
 export const isBarre = (c) => !OPEN[normalize(c).split('/')[0]]
 // Варианты аппликатур; первый — основной. Выбор пользователя приходит через setVoicings (настройки).

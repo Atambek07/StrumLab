@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capoFix, chordKind, chordsIn, fingerMoves, fingering, isBarre, nextChords, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
+import { capoFix, chordKind, chordsIn, fingerMoves, fingering, fixChord, fixOptions, isBarre, nextChords, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
 
 describe('chords', () => {
   it('transposes like the backend', () => {
@@ -132,5 +132,13 @@ describe('nextChords', () => {
 describe('nextChords и замены', () => {
   it('знаешь F — песни с F не считаются недоученными', () => {
     expect(nextChords([{ text: '[Am] [F] [C]' }], ['Am', 'C', 'F'])).toEqual([])
+  })
+})
+
+describe('fixOptions', () => {
+  it('предлагает мажор/минор, септ и соседние', () => {
+    expect(fixOptions('Am')).toEqual(['A', 'Am7', 'Bbm', 'G#m', 'Bm', 'Gm'])
+    expect(fixChord({ Am: 'A' }, 'Am')).toBe('A')
+    expect(fixChord(undefined, 'C')).toBe('C')
   })
 })

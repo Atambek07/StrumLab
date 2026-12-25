@@ -6,7 +6,7 @@ import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
-import { parseChordPro, showName, substitute, timeline, transpose } from '../lib/chords'
+import { parseChordPro, showName, fixChord, substitute, timeline, transpose } from '../lib/chords'
 import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 import { useLibrary } from '../stores/library'
@@ -26,7 +26,7 @@ const lyr = ref(null), beat = createBeat(), dot = ref(-1)
 const strumOn = ref(false), metroOn = ref(false), bpm = ref(null)
 const tempo = computed(() => bpm.value ?? (song.value?.bpm || strum.value?.default_bpm || 80))
 const setTempo = (d) => (bpm.value = Math.max(40, Math.min(160, tempo.value + d)))
-const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
+const map = (c) => { const t = transpose(fixChord(p.settings.fixes?.[route.params.id], c), shift); return p.settings.subs ? substitute(t) : t }
 let raf = 0, last = 0, pageTo = null, pos = null, lit = -1
 // По темпу: один аккорд — один такт; elapsed копится только пока не на паузе.
 const follow = ref(false), elapsed = ref(0)
@@ -141,7 +141,7 @@ async function setNod(on) {
     stopNod = stop; toast('Кивни — пролистаю дальше. Телефон на подставке, лицо в кадре.') } catch (e) { nod.value = false; toast(e.message) } finally { nodBusy.value = false }
 }
 if (remote.value) setRemote(true)
-const sub = computed(() => song.value && `${showName(transpose(song.value.key || '?', shift), p.settings.h)} · капо ${capo}`)
+const sub = computed(() => song.value && showName(transpose(song.value.key || "?", shift), p.settings.h) + (+capo ? ` · капо ${capo}` : ""))
 </script>
 
 <template>

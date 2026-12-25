@@ -12,7 +12,7 @@ import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
 import { findPreview } from '../lib/preview'
-import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
+import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, fixChord, substitute, toChordPro, transpose } from '../lib/chords'
 import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
 import { canLoad, loadText, withText } from '../lib/texts'
 import { toast } from '../lib/toast'
@@ -54,11 +54,25 @@ async function webSong(url) {
 }
 load()
 
-const map = (c) => { const t = transpose(c, shift.value); return p.settings.subs ? substitute(t) : t }
+const map = (c) => { const t = transpose(fixChord(p.settings.fixes?.[song.value?.id], c), shift.value); return p.settings.subs ? substitute(t) : t }
 const shown = computed(() => [...new Set((song.value?.chords || []).map(map))])
 // Карточка аккорда открывается через ?chord= — системная «назад» её закрывает, а не уходит со страницы.
 const sheet = computed(() => route.query.chord || '')
 const openChord = (c) => router.push({ query: { ...route.query, chord: c } })
+// Замена неправильного аккорда: показанный (с тоном и заменой баре) → исходный в песне; храним в исходной тональности.
+const fixes = computed(() => p.settings.fixes?.[song.value?.id] || {})
+function fixSheet(to) {
+  const from = (song.value.chords || []).filter((c) => map(c) === sheet.value)
+  if (!from.length) return
+  const next = { ...fixes.value }, raw = transpose(to, -shift.value)
+  for (const c of from) { if (c === raw) delete next[c]; else next[c] = raw } // c — аккорд из каталога: замена всегда от исходного
+  p.setSetting('fixes', { ...(p.settings.fixes || {}), [song.value.id]: next })
+  router.replace({ query: { ...route.query, chord: map(raw) } })
+  toast(`${sheet.value} → ${map(raw)} во всей песне`)
+}
+function resetFixes() {
+  const all = { ...(p.settings.fixes || {}) }; delete all[song.value.id]; p.setSetting('fixes', all)
+}
 // Следующий аккорд для перехода — тот, на который в этой песне чаще всего переходят с выбранного.
 const nextOf = (c) => {
   const seq = [...(song.value?.text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => map(m[1].trim())), n = {}
@@ -69,6 +83,16 @@ const barre = computed(() => shown.value.filter(isBarre))
 const subbed = computed(() => (p.settings.subs ? (song.value?.chords || []).map((c) => transpose(c, shift.value)).filter((c) => SUBS[c]) : []))
 const fix = computed(() => (barre.value.length ? capoFix(song.value.chords, shift.value, p.settings.subs) : 0))
 const capo = computed(() => (song.value?.capo || 0) + capoAdd.value)
+
+// Сверка с оригиналом (отрывок Deezer): оригинал звучит на orig_shift полутонов выше записанных аккордов.
+const origDelta = computed(() => (song.value?.orig_shift == null ? 0 : song.value.orig_shift - shift.value - capoAdd.value))
+const semis = (n) => { const a = Math.abs(n); return a === 1 ? 'полтона' : a === 2 ? 'тон' : a % 2 === 0 ? `${a / 2} тона` : `${a} полутона` }
+function asOriginal() {
+  const want = song.value.orig_shift
+  if (want - shift.value >= 0 && want - shift.value <= 7) capoAdd.value = want - shift.value // те же аккорды, только капо
+  else { shift.value = want; capoAdd.value = 0 }
+  toast(capoAdd.value ? `Капо на ${capo.value} лад — звучит как в записи` : 'Тон как в записи')
+}
 
 function hint() {
   const k = fix.value // fix пересчитается после сдвига тона
@@ -206,7 +230,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       <template v-if="song">
         <div class="meta">
           <div><small>Тон</small><b class="c">{{ showName(transpose(song.key || '?', shift), p.settings.h) }}</b></div>
-          <div><small>Капо</small><b>{{ capo }}</b></div>
+          <div><small>Капо</small><b>{{ capo || "нет" }}</b></div>
           <router-link v-if="strum" :to="`/strum/${strum.slug}`" class="tap" style="background:var(--surface);border-radius:12px;padding:8px 6px;text-align:center"><small style="display:block;font-size:11px;color:var(--mute)">Бой</small><b style="font-size:12px">{{ strum.name.toLowerCase() }}</b></router-link>
           <div v-else><small>Бой</small><b style="font-size:12px;font-family:var(--f-ui)">не выбран</b></div>
           <div><small>Темп</small><b>{{ song.bpm || strum?.default_bpm || '—' }}</b></div>
@@ -221,11 +245,14 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
             <template v-else><b>Без баре.</b> Все аккорды открытые</template>
           </button>
         </div>
+        <p v-if="origDelta" class="orig-hint">В записи песня звучит на {{ semis(origDelta) }} {{ origDelta > 0 ? 'выше' : 'ниже' }}. <button class="linkish tap" @click="asOriginal">Как в оригинале</button></p>
+        <p v-if="song.chords_doubt" class="orig-hint warn">Аккорды почти не совпали с записью при проверке — могут быть неточные. Нажми на аккорд, чтобы заменить.</p>
         <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
         <div class="song-links"><router-link :to="{ path: `/song/${song.id}/learn`, query: { shift } }" class="chk-link tap"><Icon name="study" />Учить по частям</router-link>
           <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link>
           <button v-if="!song.is_own" class="chk-link tap" :aria-pressed="!!orig" :disabled="origBusy" @click="toggleOrig"><Icon :name="orig ? 'pause' : 'play'" />{{ origBusy ? 'Ищу…' : orig ? 'Стоп' : 'Оригинал, 30 сек' }}</button></div>
         <p v-if="origError" class="prose" style="color:var(--warn)">{{ origError }}</p>
+        <p v-if="Object.keys(fixes).length" class="prose fixed-note">Ты исправил аккорды: {{ Object.entries(fixes).map(([a, b]) => `${a} → ${b}`).join(', ') }}. <button class="linkish tap" @click="resetFixes">Вернуть как было</button></p>
         <label class="strum-pick"><span>Бой</span>
           <select class="inp" :value="strum?.slug || ''" aria-label="Бой для этой песни" @change="pickStrum($event.target.value)">
             <option v-if="!song.strum" value="">Не выбран</option>
@@ -268,6 +295,6 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       </template>
     </div>
     <button v-if="song" class="cta tap" @click="play"><Icon name="play" />Играть</button>
-    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="route.query.to || nextOf(sheet)" :h="p.settings.h" @close="router.back()" />
+    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="route.query.to || nextOf(sheet)" :h="p.settings.h" :fixable="!song.web" @close="router.back()" @fix="fixSheet" />
   </section>
 </template>

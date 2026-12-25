@@ -7,7 +7,7 @@ import StateBox from '../components/StateBox.vue'
 import StrumRow from '../components/StrumRow.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
-import { hardMoves, parseChordPro, showName, songParts, substitute, timeline, transpose } from '../lib/chords'
+import { hardMoves, parseChordPro, showName, songParts, fixChord, substitute, timeline, transpose } from '../lib/chords'
 import { startListening } from '../lib/listen'
 import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
@@ -17,7 +17,7 @@ const route = useRoute(), router = useRouter(), p = useProgress()
 usePractice()
 const id = route.params.id, shift = +route.query.shift || 0
 const song = ref(null), strum = ref(null), error = ref(''), part = ref(0)
-const map = (c) => { const t = transpose(c, shift); return p.settings.subs ? substitute(t) : t }
+const map = (c) => { const t = transpose(fixChord(p.settings.fixes?.[id], c), shift); return p.settings.subs ? substitute(t) : t }
 getSong(id).then(async (s) => {
   song.value = s
   const slug = p.settings.strums?.[id] || s.strum || 'six'
