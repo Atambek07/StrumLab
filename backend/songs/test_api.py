@@ -151,10 +151,12 @@ def test_strum_from_source_pages(seeded):
     from songs.models import Song
 
     got = {s.title: (s.strum.slug, s.strum_source) for s in Song.objects.filter(owner=None, strum_source="source").select_related("strum")}
-    assert got["Белгісіз жан"] == ("pick-8", "source") and got["Imagine"] == ("eight", "source") and len(got) == 6
+    assert got["Белгісіз жан"] == ("pick-8", "source") and got["Imagine"] == ("eight", "source") and len(got) == 48
+    assert got["Прятки"] == ("eight", "source")  # «Рекомендуемый бой» со страницы mychords
     # остальные бои — предложение по ритму песни, а не «шестёрка» всем подряд
     sug = {s.title: s.strum.slug for s in Song.objects.filter(owner=None, strum_source="suggested").exclude(strum__slug="six").select_related("strum")}
-    assert sug["Bamboleo"] == "six-mute" and sug["House of the Rising Sun"] == "pick-6" and sug["Blinding Lights"] == "eight" and len(sug) >= 45
+    assert sug["Bamboleo"] == "six-mute" and sug["House of the Rising Sun"] == "pick-6" and len(sug) >= 45
+    assert not Song.objects.filter(owner=None, title="Kosandra", strum__slug="waltz").exists()  # ложный вальс убран
 
 
 def test_catalog_ids_are_stable_and_unique(seeded, tmp_path, monkeypatch):
