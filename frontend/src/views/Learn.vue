@@ -36,7 +36,7 @@ const active = computed(() => (bar.value >= 0 ? steps.value[bar.value % Math.max
 const beat = createBeat(), dot = ref(-1)
 // «Слушать меня»: телефон молчит (только метроном), слушает гитару и проверяет каждый удар по текущему аккорду.
 const listen = ref(false), micError = ref(''), score = ref(null)
-let stopMic = null, now = '', prev = '', fresh = false
+let stopMic = null, now = '', prev = '', fresh = false, starting = false, gone = false
 async function startMic() {
   score.value = { ok: 0, all: 0, bad: {} }
   stopMic = await startListening({ chord: () => now, onResult: (r) => {
@@ -51,11 +51,17 @@ const worst = computed(() => Object.entries(score.value?.bad || {}).sort((a, b) 
 let bars = 0
 async function toggle() {
   if (beat.state.on) { beat.stop(); stopMic?.(); stopMic = null; playing.value = false; bar.value = -1; dot.value = -1; return }
+  if (starting) return // ждём разрешения на микрофон: второе нажатие не открывает второй микрофон
   micError.value = ''
-  if (listen.value) { try { await startMic() } catch (e) { micError.value = e.message; return } }
+  if (listen.value) {
+    starting = true
+    try { await startMic() } catch (e) { micError.value = e.message; return } finally { starting = false }
+    if (gone) { stopMic?.(); return } // ушли с экрана, пока телефон спрашивал разрешение
+  }
   bars = 0; loops.value = 0; bar.value = 0; now = ''; prev = ''
   const pattern = () => { const s = strum.value?.steps || 'D-DU-UDU'; return listen.value ? s.replace(/[^-]/g, '-') : s }
-  beat.start(() => ({ pattern: pattern(), bpm: tempo.value, metronome: true, chords: cur.value.chords.map(map),
+  // Со «Слушать меня» метроном — только тихий щелчок: барабан микрофон принял бы за удар по струнам.
+  beat.start(() => ({ pattern: pattern(), bpm: tempo.value, metronome: listen.value ? 'click' : true, chords: cur.value.chords.map(map),
     onStep: (i, ch) => {
       dot.value = i
       if (ch !== now) { prev = now; now = ch; fresh = true }
@@ -70,7 +76,7 @@ async function toggle() {
   playing.value = true
 }
 watch(part, () => { if (beat.state.on) toggle(); loops.value = 0 })
-onBeforeUnmount(() => { beat.stop(); stopMic?.() })
+onBeforeUnmount(() => { gone = true; beat.stop(); stopMic?.() })
 const setPct = (d) => (pct.value = Math.max(40, Math.min(120, pct.value + d)))
 const openSheet = (a, b) => router.push({ path: `/song/${id}`, query: { chord: a, to: b } })
 </script>

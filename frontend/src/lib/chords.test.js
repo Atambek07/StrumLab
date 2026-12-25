@@ -128,3 +128,9 @@ describe('nextChords', () => {
     expect(nextChords(songs, ['Am', 'C'])).toEqual([{ chord: 'G', songs: 1 }])
   })
 })
+
+describe('nextChords и замены', () => {
+  it('знаешь F — песни с F не считаются недоученными', () => {
+    expect(nextChords([{ text: '[Am] [F] [C]' }], ['Am', 'C', 'F'])).toEqual([])
+  })
+})

@@ -10,5 +10,6 @@ describe('pickTrack', () => {
   it('совпадение по названию и первому исполнителю, только с отрывком', () => {
     expect(pickTrack(list, 'Птичка', 'HammAli & Navai').preview).toBe('ok')
     expect(pickTrack(list, 'Сирень', 'Bakr')).toBeNull()
+    expect(pickTrack(list, 'Птичка', '')).toBeNull()
   })
 })

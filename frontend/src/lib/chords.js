@@ -194,7 +194,7 @@ export function songParts(text) {
 // Какой аккорд выучить следующим: для песен, где не хватает ровно одного аккорда, — сколько песен он откроет.
 // Сравнение как в фильтре «Мои аккорды»: через замену (F → Fmaj7 и т. п.).
 export function nextChords(songs, known, n = 3) {
-  const k = new Set(known), count = {}
+  const k = new Set([...known, ...known.map(substitute)]), count = {}
   for (const s of songs) {
     const miss = [...new Set(chordsIn(s.text).map(substitute))].filter((c) => !k.has(c))
     if (miss.length === 1) count[miss[0]] = (count[miss[0]] || 0) + 1

@@ -89,7 +89,7 @@ function clickAt(t, acc) {
   o.connect(g).connect(out); o.start(t); o.stop(t + 0.06)
 }
 
-// Ритм вместо щелчков: кахон (бас на 1 и 3, шлепок на 2 и 4) и шейкер между долями.
+// Ритм вместо щелчков: кахон (в 4/4 бас на 1 и 3, шлепок на 2 и 4; в 3/4 бас на 1, шлепки на 2 и 3) и шейкер между долями.
 let drum = false
 export const setDrum = (on) => { drum = !!on }
 function kick(t) {
@@ -109,7 +109,7 @@ function drumAt(t, i, per, beatsInBar) {
   const beat = Math.floor(i / per) % beatsInBar
   if (i % per === 0) {
     if (beatsInBar === 3 ? beat === 0 : beat % 2 === 0) kick(t)
-    else { hiss(t, 0.5, 1800, 0.12, 'bandpass'); kick(t) }
+    else { hiss(t, 0.5, 1800, 0.12, 'bandpass'); if (beatsInBar !== 3) kick(t) }
   } else hiss(t, 0.08, 6000, 0.05)
 }
 
@@ -127,7 +127,7 @@ export function createBeat() {
       while (next < ac.currentTime + 0.12) {
         const idx = i % pattern.length, ch = chords[Math.floor(i / bar) % chords.length], at = next
         if (pattern[idx] !== '-') hit(pattern[idx], ch, at)
-        if (metronome && drum) drumAt(at, i, per, bar / per)
+        if (metronome && drum && metronome !== 'click') drumAt(at, i, per, bar / per)
         else if (metronome && i % per === 0) clickAt(at, i % bar === 0) // щелчок на каждую долю, сильная доля громче
         setTimeout(() => state.on && onStep(idx, ch), Math.max(0, (at - ac.currentTime) * 1000))
         next += slot; i++

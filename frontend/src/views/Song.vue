@@ -25,8 +25,10 @@ const song = ref(null), error = ref(''), strum = ref(null), strums = ref([]), lo
 const shift = ref(0), capoAdd = ref(0)
 const entry = computed(() => song.value && lib.entry(song.value.id))
 const beat = createBeat(), step = ref(-1)
+const orig = ref(null), origBusy = ref(false), origError = ref('') // отрывок оригинала
 
 async function load() {
+  orig.value?.pause(); orig.value = null; origError.value = '' // отрывок прошлой песни не играет поверх новой
   error.value = ''; loading.value = true
   try {
     song.value = route.params.id === 'web' ? await webSong(route.query.url) : await getSong(route.params.id)
@@ -146,7 +148,6 @@ async function share() {
 }
 const printSong = () => window.print()
 // Отрывок оригинала: сверить тон и ритм. Играет поверх, не сохраняется.
-const orig = ref(null), origBusy = ref(false), origError = ref('')
 async function toggleOrig() {
   if (orig.value) { orig.value.pause(); orig.value = null; return }
   origBusy.value = true; origError.value = ''
