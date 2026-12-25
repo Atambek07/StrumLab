@@ -12,7 +12,7 @@ import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
 import { findPreview } from '../lib/preview'
-import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, substitute, toChordPro, transpose } from '../lib/chords'
+import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, fixChord, substitute, toChordPro, transpose } from '../lib/chords'
 import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
 import { canLoad, loadText, withText } from '../lib/texts'
 import { toast } from '../lib/toast'
@@ -54,11 +54,25 @@ async function webSong(url) {
 }
 load()
 
-const map = (c) => { const t = transpose(c, shift.value); return p.settings.subs ? substitute(t) : t }
+const map = (c) => { const t = transpose(fixChord(p.settings.fixes?.[song.value?.id], c), shift.value); return p.settings.subs ? substitute(t) : t }
 const shown = computed(() => [...new Set((song.value?.chords || []).map(map))])
 // Карточка аккорда открывается через ?chord= — системная «назад» её закрывает, а не уходит со страницы.
 const sheet = computed(() => route.query.chord || '')
 const openChord = (c) => router.push({ query: { ...route.query, chord: c } })
+// Замена неправильного аккорда: показанный (с тоном и заменой баре) → исходный в песне; храним в исходной тональности.
+const fixes = computed(() => p.settings.fixes?.[song.value?.id] || {})
+function fixSheet(to) {
+  const from = (song.value.chords || []).filter((c) => map(c) === sheet.value)
+  if (!from.length) return
+  const next = { ...fixes.value }, raw = transpose(to, -shift.value)
+  for (const c of from) { if (c === raw) delete next[c]; else next[c] = raw } // c — аккорд из каталога: замена всегда от исходного
+  p.setSetting('fixes', { ...(p.settings.fixes || {}), [song.value.id]: next })
+  router.replace({ query: { ...route.query, chord: map(raw) } })
+  toast(`${sheet.value} → ${map(raw)} во всей песне`)
+}
+function resetFixes() {
+  const all = { ...(p.settings.fixes || {}) }; delete all[song.value.id]; p.setSetting('fixes', all)
+}
 // Следующий аккорд для перехода — тот, на который в этой песне чаще всего переходят с выбранного.
 const nextOf = (c) => {
   const seq = [...(song.value?.text || '').matchAll(/\[([^\]]+)\]/g)].map((m) => map(m[1].trim())), n = {}
@@ -226,6 +240,7 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
           <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link>
           <button v-if="!song.is_own" class="chk-link tap" :aria-pressed="!!orig" :disabled="origBusy" @click="toggleOrig"><Icon :name="orig ? 'pause' : 'play'" />{{ origBusy ? 'Ищу…' : orig ? 'Стоп' : 'Оригинал, 30 сек' }}</button></div>
         <p v-if="origError" class="prose" style="color:var(--warn)">{{ origError }}</p>
+        <p v-if="Object.keys(fixes).length" class="prose fixed-note">Ты исправил аккорды: {{ Object.entries(fixes).map(([a, b]) => `${a} → ${b}`).join(', ') }}. <button class="linkish tap" @click="resetFixes">Вернуть как было</button></p>
         <label class="strum-pick"><span>Бой</span>
           <select class="inp" :value="strum?.slug || ''" aria-label="Бой для этой песни" @change="pickStrum($event.target.value)">
             <option v-if="!song.strum" value="">Не выбран</option>
@@ -268,6 +283,6 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
       </template>
     </div>
     <button v-if="song" class="cta tap" @click="play"><Icon name="play" />Играть</button>
-    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="route.query.to || nextOf(sheet)" :h="p.settings.h" @close="router.back()" />
+    <ChordSheet v-if="song && sheet" :chord="sheet" :chords="shown" :next="route.query.to || nextOf(sheet)" :h="p.settings.h" :fixable="!song.web" @close="router.back()" @fix="fixSheet" />
   </section>
 </template>
