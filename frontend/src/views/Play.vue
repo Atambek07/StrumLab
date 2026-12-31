@@ -6,13 +6,14 @@ import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
-import { parseChordPro, showName, fixChord, substitute, timeline, transpose } from '../lib/chords'
+import { MEMO_LEVELS, parseChordPro, showName, fixChord, substitute, timeline, transpose } from '../lib/chords'
 import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 import { useLibrary } from '../stores/library'
 import { api } from '../lib/api'
 import { nodWatch, pageKey, volumeKeys } from '../lib/handsfree'
 import { toast } from '../lib/toast'
+import { startListening, whyText } from '../lib/listen'
 
 const route = useRoute(), router = useRouter(), p = useProgress()
 usePractice()
@@ -33,8 +34,65 @@ const follow = ref(false), elapsed = ref(0)
 const steps = computed(() => (song.value ? timeline(parseChordPro(song.value.text)) : []))
 const barSec = computed(() => (60 / tempo.value) * (strum.value?.meter === '3/4' ? 3 : 4))
 const active = computed(() => (follow.value ? steps.value[Math.min(Math.floor(elapsed.value / barSec.value), steps.value.length - 1)] : null))
+// «Наизусть»: уровень песни (сколько аккордов спрятано), подсмотр строки на 2 с и итог в конце песни.
+const own = route.params.id !== 'web'
+const memo = ref(p.settings.memo?.[route.params.id] || 1), peek = ref(new Set()), peeks = ref(0), finish = ref(null)
+let playSec = 0
+function setMemo(v) {
+  memo.value = v; peeks.value = 0
+  if (own) p.setSetting('memo', { ...(p.settings.memo || {}), [route.params.id]: v })
+}
+function doPeek(i) {
+  if (peek.value.has(i)) return
+  peeks.value++; peek.value = new Set(peek.value).add(i)
+  setTimeout(() => { const n = new Set(peek.value); n.delete(i); peek.value = n }, 2000)
+}
+// Дошёл до конца песни: без подсказок — уровень выше. Короче 40 с игры не считаем (просто пролистал).
+function finished() {
+  running.value = false
+  stopMic?.(); stopMic = null; listen.value = false
+  if (!own || playSec < 40) return
+  const sc = score.value, lvl = memo.value
+  const clean = peeks.value === 0 && (!sc || sc.all < 8 || sc.ok / sc.all >= 0.8) // слушал — ещё и 80% ударов чистые
+  finish.value = { lvl, peeks: peeks.value, low: !clean && peeks.value === 0, score: sc && sc.all ? { ...sc, worst: worst.value } : null, up: clean && lvl < 5 ? lvl + 1 : 0, down: !clean && peeks.value >= 6 && lvl > 1 ? lvl - 1 : 0 }
+  if (finish.value.up && lvl > 1) setMemo(finish.value.up) // на 1-м уровне ничего не спрятано: повышаем только по кнопке
+}
+// «Слушать меня» в режиме игры: аккорды идут по темпу (1 аккорд = 1 такт), телефон молчит и слушает гитару.
+const listen = ref(false), micBusy = ref(false), score = ref(null)
+let stopMic = null
+const lines = computed(() => (song.value ? parseChordPro(song.value.text) : []))
+const chordAt = (k) => { const st = steps.value[k]; return st ? map(lines.value[st.line].segs[st.seg].chord) : '' }
+const stepNow = () => Math.min(Math.floor(elapsed.value / barSec.value), steps.value.length - 1)
+function chordBefore() { const k0 = stepNow(), c = chordAt(k0); for (let k = k0 - 1; k >= 0; k--) if (chordAt(k) !== c) return chordAt(k); return '' }
+const worst = computed(() => Object.entries(score.value?.bad || {}).sort((a, b) => b[1] - a[1]).slice(0, 3))
+async function setListen(on) {
+  stopMic?.(); stopMic = null; listen.value = false
+  if (!on) return
+  micBusy.value = true
+  try {
+    strumOn.value = false; metroOn.value = false; syncBeat() // звук телефона микрофон принял бы за гитару
+    score.value = { ok: 0, all: 0, bad: {} }
+    const stop = await startListening({ chord: () => chordAt(stepNow()), prev: chordBefore, candidates: () => (song.value?.chords || []).map(map), onResult: (r, heard) => {
+      if (!r || !running.value) return
+      score.value.all++
+      if (r.clean) { score.value.ok++; return }
+      const key = whyText(r, heard, (c) => showName(c, p.settings.h))
+      score.value.bad[key] = (score.value.bad[key] || 0) + 1
+    } })
+    if (!alive) return stop() // ушли с экрана, пока телефон спрашивал разрешение
+    stopMic = stop; listen.value = true
+    follow.value = true; again()
+    toast('Играй сам: аккорд подсвечивается по темпу, телефон слушает')
+  } catch (e) { toast(e.message) } finally { micBusy.value = false }
+}
+function again() {
+  finish.value = null; peeks.value = 0; if (listen.value) score.value = { ok: 0, all: 0, bad: {} }; playSec = 0; elapsed.value = 0; pos = 0; pageTo = null
+  if (lyr.value?.$el) lyr.value.$el.scrollTop = 0
+  running.value = true
+}
 function onLyrics(e) {
   const line = e.target.closest('p[data-i]')
+  if (memo.value > 1 && line) return doPeek(+line.dataset.i) // забыл — нажми на строку
   const k = follow.value && line ? steps.value.findIndex((s) => s.line === +line.dataset.i) : -1
   if (k >= 0) { elapsed.value = k * barSec.value; running.value = true } else running.value = !running.value
 }
@@ -45,9 +103,10 @@ function tick(t) {
     // Позицию копим с дробной частью: телефон округляет scrollTop до пикселя, и шаг меньше пикселя за кадр терялся — скорость «не менялась».
     if (pos == null || Math.abs(el.scrollTop - pos) > 3) pos = el.scrollTop // прокрутили пальцем — продолжаем оттуда
     const max = el.scrollHeight - el.clientHeight
+    if (running.value) playSec += dt / 1000
     if (follow.value) {
       if (running.value) elapsed.value += dt / 1000
-      if (elapsed.value >= steps.value.length * barSec.value) running.value = false
+      if (running.value && elapsed.value >= steps.value.length * barSec.value) finished()
       const cur = active.value && el.querySelector(`p[data-i="${active.value.line}"]`)
       if (cur) pos += (cur.offsetTop - el.clientHeight * 0.32 - pos) * 0.12 // плавно догоняем строку
     } else if (pageTo != null) {
@@ -56,6 +115,7 @@ function tick(t) {
     } else if (running.value) pos += speed.value * dt * 0.022
     pos = Math.max(0, Math.min(max, pos))
     el.scrollTop = pos
+    if (!follow.value && running.value && max > 0 && pos >= max - 1 && pageTo == null) finished()
     const mid = el.scrollTop + el.clientHeight * 0.32
     if (Math.abs(mid - lit) > 3) lit = mid; else { raf = requestAnimationFrame(tick); return } // яркость строк — только когда текст сдвинулся
     for (const n of el.querySelectorAll('p,.lb')) n.style.opacity = Math.max(0.35, 1 - Math.abs(n.offsetTop + n.offsetHeight / 2 - mid) / (el.clientHeight * 0.55)).toFixed(2)
@@ -71,7 +131,7 @@ onMounted(async () => {
   await nextTick(); last = performance.now(); raf = requestAnimationFrame(tick)
   try { if ('wakeLock' in navigator) { wake.value = await navigator.wakeLock.request('screen'); wakeOk.value = true } } catch (e) { console.warn('Экран может погаснуть', e) }
 })
-onBeforeUnmount(() => { alive = false; cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
+onBeforeUnmount(() => { alive = false; stopMic?.(); cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
 const fontStep = () => p.setSetting('font', p.settings.font >= 22 ? 16 : p.settings.font + 3)
 // Один движок на бой и метроном: два ритма не накладываются, темп общий.
 function syncBeat() {
@@ -152,7 +212,25 @@ const sub = computed(() => song.value && showName(transpose(song.value.key || "?
         <span v-if="flash" class="pill flash">{{ flash }}</span>
         <span class="pill" :class="{ warn: !wakeOk }" :title="wakeOk ? 'Экран не гаснет во время игры' : 'Браузер не держит экран: увеличь время блокировки в настройках телефона'"><i />{{ wakeOk ? 'Не гаснет' : 'Может погаснуть' }}</span></div>
       <StateBox :loading="!song && !error" :error="error" :retry="reload" />
-      <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" @click="onLyrics" />
+      <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" :memo="memo" :peek="peek" @click="onLyrics" />
+      <div v-if="finish" class="finish" role="dialog" aria-label="Итог песни">
+        <h2>{{ finish.up && finish.lvl > 1 ? `Без подсказок! Уровень ${finish.up} из 5` : finish.up ? 'Сыграл до конца' : finish.peeks ? `Подсмотрел ${finish.peeks} раз` : finish.low ? 'Без подсказок, но много грязных ударов' : 'Готово: уровень 5 из 5' }}</h2>
+        <p v-if="finish.up && finish.lvl > 1">Дальше: {{ MEMO_LEVELS[finish.up - 1].toLowerCase() }}. Так ты каждый раз запоминаешь чуть больше.</p>
+        <p v-else-if="finish.up">Сейчас видны все аккорды. Попробуй, когда часть спрятана: на повторах будут точки, а если забудешь — нажми на строку.</p>
+        <p v-else-if="finish.peeks">Сыграй ещё раз без подсказок, и уровень вырастет.{{ finish.down ? ' Если трудно, верни уровень пониже.' : '' }}</p>
+        <p v-else-if="finish.low">Уровень вырастет, когда чистых ударов будет 80% и больше. Ниже — что мешает.</p>
+        <p v-else>Ты играешь эту песню без аккордов — она в «Моём репертуаре».</p>
+        <div v-if="finish.score">
+          <p><b>Чисто {{ finish.score.ok }} из {{ finish.score.all }} ударов ({{ Math.round((finish.score.ok / finish.score.all) * 100) }}%)</b></p>
+          <ul v-if="finish.score.worst.length"><li v-for="[k, n] in finish.score.worst" :key="k">{{ k }} ×{{ n }}</li></ul>
+        </div>
+        <div class="r">
+          <button v-if="finish.up && finish.lvl === 1" class="chip on tap" @click="setMemo(2); again()">Уровень 2</button>
+          <button v-if="finish.down" class="ghost-btn tap" @click="setMemo(finish.down); again()">Уровень {{ finish.down }}</button>
+          <button class="ghost-btn tap" @click="again">Сыграть ещё раз</button>
+          <button class="ghost-btn tap" @click="finish = null">Закрыть</button>
+        </div>
+      </div>
     </div>
     <div class="playbar">
       <div v-if="setlist" class="r set-nav">
@@ -165,8 +243,13 @@ const sub = computed(() => song.value && showName(transpose(song.value.key || "?
         <button class="chip tap" :class="{ on: nod }" :aria-pressed="nod" :disabled="nodBusy" style="height:32px;padding:0 10px;font-size:12px" @click="setNod(!nod)">Кивок</button>
         <video v-show="nod" ref="cam" class="cam" muted playsinline aria-label="Камера для кивка" />
         <span class="prose" style="flex:1;font-size:11px;line-height:1.25">{{ nod ? 'держи лицо в кадре' : 'педаль Bluetooth работает всегда' }}</span></div>
-      <div class="r"><button class="chip tap" :class="{ on: follow }" :aria-pressed="follow" @click="follow = !follow; elapsed = 0" style="height:32px;padding:0 10px;font-size:12px">По темпу</button>
-        <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">1 аккорд = 1 такт · нажми на строку, чтобы перейти</span></template>
+      <div class="r memo-row"><span style="font-size:12px;color:var(--mute)">Наизусть</span>
+        <button v-for="k in 5" :key="k" class="chip tap" :class="{ on: memo === k }" :aria-pressed="memo === k" :aria-label="`Уровень ${k}: ${MEMO_LEVELS[k - 1]}`" @click="setMemo(k)">{{ k }}</button>
+        <span class="prose" style="flex:1;font-size:11px;line-height:1.25">{{ memo > 1 ? 'забыл — нажми на строку' : MEMO_LEVELS[0].toLowerCase() }}</span></div>
+      <div class="r"><button class="chip tap" :class="{ on: follow }" :aria-pressed="follow" @click="follow = !follow; elapsed = 0; if (!follow) setListen(false)" style="height:32px;padding:0 10px;font-size:12px">По темпу</button>
+        <button class="chip tap" :class="{ on: listen }" :aria-pressed="listen" :disabled="micBusy" style="height:32px;padding:0 10px;font-size:12px" @click="setListen(!listen)">{{ micBusy ? '…' : 'Слушать меня' }}</button>
+        <b v-if="listen && score?.all" style="font-size:12px" role="status">{{ Math.round((score.ok / score.all) * 100) }}%</b>
+        <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">1 аккорд = 1 такт{{ memo > 1 ? '' : ' · нажми на строку, чтобы перейти' }}</span></template>
         <template v-else><span style="font-size:12px;color:var(--mute)">Скорость</span>
         <input v-model.number="speed" type="range" class="range" min="0" max="3" step="0.1" aria-label="Скорость прокрутки" :style="{ '--p': (speed / 3) * 100 + '%' }" />
         <b style="font:700 14px var(--f-chord);width:40px;text-align:right">{{ speed.toFixed(1) }}×</b></template></div>

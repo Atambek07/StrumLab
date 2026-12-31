@@ -201,6 +201,40 @@ export function songParts(text) {
     .filter((p) => p.chords.length)
 }
 
+// Схема песни для запоминания: «Куплет: Am Dm G C ×4». Части с одинаковыми аккордами склеены (count — сколько раз часть
+// встречается), внутри части найден повторяющийся круг. [{ name, loop, times, tail, count }]; tail — неполный последний круг.
+export function songScheme(text) {
+  const out = []
+  for (const p of songParts(text)) {
+    const seq = p.chords, key = seq.join(' '), same = out.find((o) => o.key === key)
+    if (same) { same.count++; continue }
+    let per = seq.length
+    for (let k = 1; k <= seq.length / 2; k++) if (seq.every((c, i) => c === seq[i % k])) { per = k; break }
+    const times = Math.floor(seq.length / per)
+    out.push({ key, name: /^Часть \d/.test(p.name) ? p.name : p.name.replace(/\s*\d+$/, ''), loop: seq.slice(0, per), times, tail: seq.slice(times * per), count: 1 })
+  }
+  return out
+}
+
+// «Наизусть»: что показывать в каждой строке на уровне 1–5 (индексы как в parseChordPro).
+// 'all' — все аккорды; 'first' — только первый аккорд строки, остальные точкой; 'dots' — точки на месте аккордов; 'none' — только слова.
+// Уровень 2: аккорды видны, пока часть встречается впервые; повтор части с теми же аккордами — точками.
+export const MEMO_LEVELS = ['Все аккорды', 'Только первый раз', 'Первый в строке', 'Точки вместо аккордов', 'Только слова']
+export function memoMask(lines, level) {
+  if (level <= 1) return lines.map(() => 'all')
+  if (level >= 3) return lines.map(() => (level === 3 ? 'first' : level === 4 ? 'dots' : 'none'))
+  const out = new Array(lines.length).fill('all'), seen = new Set()
+  let part = []
+  const close = () => {
+    const key = part.flatMap((i) => lines[i].segs.filter((x) => x.chord).map((x) => x.chord)).join(' ')
+    if (key && seen.has(key)) part.forEach((i) => (out[i] = 'dots')); else seen.add(key)
+    part = []
+  }
+  lines.forEach((l, i) => { if (l.type === 'line') part.push(i); else close() })
+  close()
+  return out
+}
+
 // Какой аккорд выучить следующим: для песен, где не хватает ровно одного аккорда, — сколько песен он откроет.
 // Сравнение как в фильтре «Мои аккорды»: через замену (F → Fmaj7 и т. п.).
 export function nextChords(songs, known, n = 3) {

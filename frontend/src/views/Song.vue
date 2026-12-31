@@ -3,6 +3,7 @@ import StateBox from '../components/StateBox.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChordDiagram from '../components/ChordDiagram.vue'
+import SongScheme from '../components/SongScheme.vue'
 import ChordSheet from '../components/ChordSheet.vue'
 import Icon from '../components/Icon.vue'
 import LyricsView from '../components/LyricsView.vue'
@@ -12,7 +13,7 @@ import { api, LOCAL } from '../lib/api'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums, peekSong, putSong } from '../lib/cache'
 import { findPreview } from '../lib/preview'
-import { SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, fixChord, substitute, toChordPro, transpose } from '../lib/chords'
+import { MEMO_LEVELS, SUBS, capoFix, chordsIn, difficulty, isBarre, needsBarre, showName, fixChord, substitute, toChordPro, transpose } from '../lib/chords'
 import { fetchSong, guessLang, siteOf } from '../lib/fromsite'
 import { canLoad, loadText, withText } from '../lib/texts'
 import { toast } from '../lib/toast'
@@ -80,6 +81,7 @@ const nextOf = (c) => {
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || shown.value.find((x) => x !== c) || ''
 }
 const barre = computed(() => shown.value.filter(isBarre))
+const memoLevel = computed(() => p.settings.memo?.[song.value?.id] || 1)
 const subbed = computed(() => (p.settings.subs ? (song.value?.chords || []).map((c) => transpose(c, shift.value)).filter((c) => SUBS[c]) : []))
 const fix = computed(() => (barre.value.length ? capoFix(song.value.chords, shift.value, p.settings.subs) : 0))
 const capo = computed(() => (song.value?.capo || 0) + capoAdd.value)
@@ -248,6 +250,8 @@ const play = () => router.push({ path: `/song/${song.value.id}/play`, query: { s
         <p v-if="origDelta" class="orig-hint">В записи песня звучит на {{ semis(origDelta) }} {{ origDelta > 0 ? 'выше' : 'ниже' }}. <button class="linkish tap" @click="asOriginal">Как в оригинале</button></p>
         <p v-if="song.chords_doubt" class="orig-hint warn">Аккорды почти не совпали с записью при проверке — могут быть неточные. Нажми на аккорд, чтобы заменить.</p>
         <div class="cds"><button v-for="c in shown" :key="c" class="plain-btn tap" :aria-label="`${c}: как держать и как переходить`" @click="openChord(c)"><ChordDiagram :name="c" :h="p.settings.h" /></button></div>
+        <SongScheme :text="song.text" :map="map" :h="p.settings.h" />
+        <p v-if="!song.web" class="prose memo-line">Наизусть: <b>{{ memoLevel }} из 5</b> — {{ MEMO_LEVELS[memoLevel - 1].toLowerCase() }}. {{ memoLevel < 5 ? 'Сыграй в режиме игры без подсказок — уровень вырастет.' : 'Ты играешь её без аккордов.' }}</p>
         <div class="song-links"><router-link :to="{ path: `/song/${song.id}/learn`, query: { shift } }" class="chk-link tap"><Icon name="study" />Учить по частям</router-link>
           <router-link :to="{ path: `/check/${encodeURIComponent(shown[0] || '')}`, query: { list: shown.join(',') } }" class="chk-link tap"><Icon name="sound" />Проверить на слух</router-link>
           <button v-if="!song.is_own" class="chk-link tap" :aria-pressed="!!orig" :disabled="origBusy" @click="toggleOrig"><Icon :name="orig ? 'pause' : 'play'" />{{ origBusy ? 'Ищу…' : orig ? 'Стоп' : 'Оригинал, 30 сек' }}</button></div>

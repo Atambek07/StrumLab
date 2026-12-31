@@ -26,6 +26,7 @@ const routes = [
   { path: '/sets', component: () => import('./views/Setlists.vue'), meta: { title: 'Сет-листы', depth: 1 } },
   { path: '/set/:id', component: () => import('./views/Setlist.vue'), meta: { title: 'Сет-лист', depth: 2 } },
   { path: '/s/:token', component: () => import('./views/Shared.vue'), meta: { title: 'Аккорды по ссылке', depth: 1 } },
+  { path: '/cheat', component: () => import('./views/Cheat.vue'), meta: { title: 'Шпаргалка', depth: 1 } },
   { path: '/settings', component: () => import('./views/Settings.vue'), meta: { title: 'Настройки', depth: 1 } },
   { path: '/:rest(.*)*', redirect: '/' },
 ]
