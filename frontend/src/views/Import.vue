@@ -26,7 +26,7 @@ async function onFile(e) {
   busy.value = true
   try {
     const r = await api('my/import/', { method: 'POST', body: { export: data } })
-    if (LOCAL) p.mergeBackup(r.progress || {}, data.known_chords || [])
+    if (LOCAL) p.mergeBackup(r.progress || {}, data.known_chords || [], r.ids || {})
     await Promise.all([lib.load(), LOCAL ? null : p.syncFromServer()])
     toast(`Восстановлено: песен ${r.created}, статусов ${r.statuses}`)
     router.back()

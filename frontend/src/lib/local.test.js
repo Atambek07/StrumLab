@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportData, localApi } from './local'
 
 beforeEach(() => localStorage.clear())
@@ -45,6 +45,17 @@ describe('офлайн-режим', () => {
     expect([r.created, r.statuses]).toEqual([1, 1])
     expect((await localApi('my/songs/'))[0].song.title).toBe('Своя')
   })
+  it('копия: новые номера своих песен (для переноса настроек)', async () => {
+    const bad = await localApi('songs/', { method: 'POST', body: { title: 'Без аккордов', raw: '[Am]ля' } })
+    const good = await localApi('songs/', { method: 'POST', body: { title: 'Вторая', raw: '[Dm]ре' } })
+    const dump = exportData()
+    dump.own_songs.find((x) => x.id === bad.id).text = 'просто слова' // такую восстановление пропустит, номера сдвинутся
+    localStorage.clear()
+    const r = await localApi('my/import/', { method: 'POST', body: { export: dump } })
+    expect(r.ids[bad.id]).toBeUndefined()
+    expect(r.ids[good.id]).toBe((await localApi('my/songs/')).find((m) => m.song.title === 'Вторая').song.id)
+    expect(r.ids[good.id]).not.toBe(good.id)
+  })
   it('песня, убранная из каталога, не ломает «Мои песни» и экспорт', async () => {
     localStorage.setItem('strumlab.local.v1', JSON.stringify({ seq: 100000, songs: [], sets: [], my: [{ id: 999999, song_id: 999999, status: 'learn' }, { id: 1, song_id: (await localApi('songs/?limit=1')).results[0].id, status: 'want' }] }))
     expect((await localApi('my/songs/')).map((m) => m.status)).toEqual(['want'])
@@ -57,5 +68,14 @@ describe('офлайн-режим', () => {
     const r = (await localApi('songs/?q=' + encodeURIComponent('айыкпас оорум'))).results
     expect(r.map((s) => [s.title, s.by_text])).toEqual([['Моя', true]])
     expect((await localApi('songs/?q=' + encodeURIComponent('кош дедин'))).results.map((s) => s.title)).toEqual([cat.title]) // без «ң» тоже
+  })
+  it('поиск по строчке не разбирает все тексты заново для каждой песни', async () => {
+    const songs = (await localApi('songs/?limit=500')).results
+    localStorage.setItem('strumlab.texts.v1', JSON.stringify(Object.fromEntries(songs.filter((x) => x.source_url).map((x) => [x.source_url, '[Am]Сен келчи жаным ай [Dm]түнкү асман\n'.repeat(40)]))))
+    const spy = vi.spyOn(JSON, 'parse')
+    await localApi('songs/?q=' + encodeURIComponent('жаным ай түнкү'))
+    const parses = spy.mock.calls.filter(([a]) => typeof a === 'string' && a.length > 100000).length
+    spy.mockRestore()
+    expect(parses).toBeLessThanOrEqual(1)
   })
 })

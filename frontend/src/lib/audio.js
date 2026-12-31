@@ -124,6 +124,7 @@ export function createBeat() {
     state.on = true
     timer = setInterval(() => {
       const { pattern, bpm, chords, onStep, metronome } = get(), per = stepsPerBeat(pattern), slot = 60 / bpm / per, bar = pattern.length === 4 ? 8 : pattern.length
+      if (next < ac.currentTime) next = ac.currentTime + 0.05 // в фоне таймер спал: не догоняем пропущенное, иначе все удары грянут разом
       while (next < ac.currentTime + 0.12) {
         const idx = i % pattern.length, ch = chords[Math.floor(i / bar) % chords.length], at = next
         if (pattern[idx] !== '-') hit(pattern[idx], ch, at)
