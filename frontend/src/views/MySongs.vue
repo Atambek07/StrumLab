@@ -35,6 +35,9 @@ async function backupNow() {
   saving.value = true
   try { toast(`Копия сохранена: ${await saveBackup()}`); remind.value = false } catch (e) { toast('Не сохранилось: ' + e.message) } finally { saving.value = false }
 }
+// «Мой репертуар»: песни, которые играешь наизусть (уровень 4–5). Цель растёт: 5 → 10 → 20 → 40.
+const repertoire = computed(() => lib.my.filter((m) => (p.settings.memo?.[m.song.id] || 1) >= 4))
+const goal = computed(() => [5, 10, 20, 40].find((g) => g > repertoire.value.length) || repertoire.value.length)
 const EMPTY = { learn: 'Ничего не учишь. Отметь песню «Учу» на её странице.', know: 'Здесь будут песни, которые играешь уверенно.', want: 'Найди песню в поиске или нажми «+».' }
 </script>
 
@@ -54,6 +57,10 @@ const EMPTY = { learn: 'Ничего не учишь. Отметь песню «
           <span>{{ backupAge() == null ? 'Резервной копии ещё нет.' : `Копии ${backupAge()} дн.` }} Если удалить приложение, песни пропадут.</span>
           <button class="ghost-btn tap" :disabled="saving" @click="backupNow">{{ saving ? '…' : 'Сохранить' }}</button>
         </div>
+        <router-link v-if="lib.loaded && lib.my.length" to="/cheat" class="rep tap" :aria-label="`Мой репертуар наизусть: ${repertoire.length} из ${goal}. Открыть шпаргалку`">
+          <div><b>Наизусть: {{ repertoire.length }} из {{ goal }}</b><small>{{ repertoire.length ? 'Шпаргалка для гостей — схемы твоих песен' : 'Сыграй песню без подсказок в режиме игры — уровень растёт' }}</small></div>
+          <span class="rep-bar" aria-hidden="true"><i :style="{ width: Math.min(100, (repertoire.length / goal) * 100) + '%' }" /></span>
+        </router-link>
         <div ref="listEl" class="list">
           <router-link v-for="(m, i) in list" :key="m.id" :to="`/song/${m.song.id}`" class="card tap" :style="{ animationDelay: i * 35 + 'ms' }">
             <SongCard :song="m.song" :rating="m.difficulty" />
