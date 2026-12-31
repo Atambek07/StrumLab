@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { guessLang, matchedAuthors, parseSearch, parseSongPage, rankResults, siteOf } from './fromsite'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { fetchSong, guessLang, waitFor, matchedAuthors, parseSearch, parseSongPage, rankResults, siteOf } from './fromsite'
 import { chordsIn, toChordPro } from './chords'
 
 const AMDM = `<html><body><h1><span itemprop="byArtist">Тест Бэнд</span> - <span itemprop="name">Песня</span>, аккорды</h1>
@@ -89,5 +89,37 @@ describe('fromsite', () => {
 
   it('drops duplicate links when merging', () => {
     expect(rankResults([[{ url: 'a', artist: '', title: 'x' }], [{ url: 'a', artist: '', title: 'x' }]], 'x')).toHaveLength(1)
+  })
+})
+
+describe('fromsite 429', () => {
+  const page = { ok: true, status: 200, headers: new Headers(), text: async () => AMDM }
+  const busy = (after) => ({ ok: false, status: 429, headers: new Headers(after ? { 'Retry-After': after } : {}), text: async () => '' })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  it('waits on 429 and retries', async () => {
+    vi.useFakeTimers()
+    const f = vi.fn().mockResolvedValueOnce(busy()).mockResolvedValueOnce(page)
+    vi.stubGlobal('fetch', f)
+    const got = fetchSong('https://amdm.ru/akkordi/a/1/b/')
+    await vi.runAllTimersAsync()
+    expect((await got).title).toBe('Песня')
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up with a clear message after several 429', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(busy()))
+    const got = fetchSong('https://mychords.net/ru/a/1-b.html').catch((e) => e)
+    await vi.runAllTimersAsync()
+    const e = await got
+    expect(e.status).toBe(429)
+    expect(e.message).toMatch(/подождать/)
+  })
+
+  it('honours Retry-After up to a minute', () => {
+    expect(waitFor('10', 0)).toBe(10000)
+    expect(waitFor('600', 0)).toBe(60000)
+    expect(waitFor('Wed, 21 Oct 2015 07:28:00 GMT', 1)).toBe(5000)
   })
 })

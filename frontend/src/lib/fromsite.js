@@ -57,12 +57,26 @@ export function parseSongPage(html, site) {
   return song
 }
 
-async function getHtml(url) {
+// 429 «слишком много запросов»: ждём и повторяем, а пока сайт просит паузу, новые запросы к нему тоже ждут.
+// shortcut: паузы фиксированные (или Retry-After до минуты) — если сайты начнут банить дольше, увеличить RETRY.
+const RETRY = [2000, 5000, 15000]
+const until = {} // хост → время, раньше которого к нему не ходим
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+export const waitFor = (retryAfter, attempt) => { const s = Number(retryAfter); return s > 0 ? Math.min(s, 60) * 1000 : RETRY[attempt] }
+
+async function getHtml(url, attempt = 0) {
+  const host = new URL(url).hostname
+  if (until[host] > Date.now()) await sleep(until[host] - Date.now())
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT_MS)
   let res
   try { res = await fetch(url, { signal: ctl.signal }) } catch (e) {
     throw new Error(e.name === 'AbortError' ? 'Сайт не ответил вовремя' : 'Не удалось открыть сайт: проверь интернет.')
   } finally { clearTimeout(t) }
+  if ((res.status === 429 || res.status === 503) && attempt < RETRY.length) {
+    until[host] = Date.now() + waitFor(res.headers.get('Retry-After'), attempt)
+    return getHtml(url, attempt + 1)
+  }
+  if (res.status === 429) throw Object.assign(new Error('Сайт просит подождать: слишком много запросов подряд. Попробуй через пару минут.'), { status: 429 })
   if (!res.ok) throw new Error(`Сайт ответил ошибкой ${res.status}`)
   return res.text()
 }

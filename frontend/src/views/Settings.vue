@@ -29,14 +29,27 @@ async function loadAllTexts() {
   if (textsRun.value) { stopTexts = true; return }
   stopTexts = false
   try {
+    if (!lib.loaded) await lib.load()
+    const mine = new Set(lib.my.map((m) => m.song.id))
     const todo = (await api('songs/?limit=500')).results.filter((s) => canLoad(s) && !savedText(s.source_url))
+      .sort((a, b) => mine.has(b.id) - mine.has(a.id)) // сначала песни из «Моих»
     if (!todo.length) { toast('Тексты всех песен уже на телефоне'); return }
-    textsRun.value = { done: 0, total: todo.length, failed: 0 }
-    for (const s of todo) {
-      if (stopTexts) break
-      try { await loadText(s.source_url) } catch (e) { textsRun.value.failed++; if (/Память/.test(e.message)) { toast(e.message); break } }
+    textsRun.value = { done: 0, total: todo.length, failed: 0, pause: false }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+    for (let i = 0; i < todo.length && !stopTexts; i++) {
+      const s = todo[i]
+      try { await loadText(s.source_url) } catch (e) {
+        if (/Память/.test(e.message)) { toast(e.message); break }
+        // Сайт заблокировал на время: минуту ждём (Стоп срабатывает сразу) и пробуем эту же песню ещё раз.
+        if (e.status === 429 && !s.retried) {
+          s.retried = true; textsRun.value.pause = true
+          for (let k = 0; k < 60 && !stopTexts; k++) await sleep(1000)
+          textsRun.value.pause = false; i--; continue
+        }
+        textsRun.value.failed++
+      }
       textsRun.value.done++; texts.value = savedCount()
-      await new Promise((r) => setTimeout(r, 300)) // не дёргаем сайты слишком часто
+      await sleep(1500) // реже, чем раньше (300 мс), чтобы сайты не отвечали 429
     }
     const r = textsRun.value
     toast(stopTexts ? `Остановлено. На телефоне текстов: ${texts.value}` : r.failed ? `Загружено ${r.done - r.failed} из ${r.total}. Не получилось: ${r.failed} — нажми ещё раз позже` : `Тексты загружены: ${r.done}`)
@@ -62,7 +75,7 @@ async function logout() {
       </div>
       <div class="group"><h6>Песни</h6>
         <button v-if="auth.user" class="it tap" :disabled="saving" @click="backup"><span>Резервная копия всех песен<br /><em style="font-size:12px">{{ age == null ? 'ещё не сохранялась' : age === 0 ? 'последняя — сегодня' : `последняя — ${age} дн. назад` }} · в «Документы»</em></span><em>{{ saving ? '…' : 'Сохранить' }}</em></button>
-        <button class="it tap" @click="loadAllTexts"><span>Тексты песен для игры без интернета<br /><em style="font-size:12px">{{ textsRun ? `Гружу ${textsRun.done} из ${textsRun.total}… нажми, чтобы остановить` : `На телефоне: ${texts}. Загрузи все дома, где есть интернет` }}</em></span><em>{{ textsRun ? 'Стоп' : 'Загрузить' }}</em></button>
+        <button class="it tap" @click="loadAllTexts"><span>Тексты песен для игры без интернета<br /><em style="font-size:12px">{{ textsRun ? (textsRun.pause ? `Сайт просит паузу, жду минуту… (${textsRun.done} из ${textsRun.total})` : `Гружу ${textsRun.done} из ${textsRun.total}, сначала твои… нажми, чтобы остановить`) : `На телефоне: ${texts}. Загрузи все дома, где есть интернет` }}</em></span><em>{{ textsRun ? 'Стоп' : 'Загрузить' }}</em></button>
         <router-link v-if="auth.user" to="/import" class="it tap"><span>Восстановить копию или вставить песни</span><em>файл .json или ChordPro</em></router-link>
         <router-link v-else to="/login" class="it tap"><span>Войти, чтобы сохранять песни</span><em>›</em></router-link>
       </div>
