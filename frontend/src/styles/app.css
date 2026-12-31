@@ -479,3 +479,11 @@ a{color:inherit;text-decoration:none}
 .linkish{background:none;border:0;padding:0;color:var(--accent,var(--chord));text-decoration:underline;font:inherit;cursor:pointer}
 .fixed-note{font-size:13px}
 .orig-hint{margin:0;font-size:13px;color:var(--mute)}.orig-hint.warn{color:var(--warn)}
+.memo-line{font-size:13px;margin:0}
+.lyr b.dot{color:var(--mute);font-weight:400}
+.lyr p.peek{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
+.memo-row .chip{height:32px;min-width:32px;padding:0 8px;font-size:12px;justify-content:center}
+.finish{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px}
+.finish h2{margin:0;font-size:18px}.finish p{margin:0}.finish .r{display:flex;gap:8px;flex-wrap:wrap}
+.finish ul{margin:0;padding-left:18px;font-size:14px}
+.play .body{position:relative}

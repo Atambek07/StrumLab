@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capoFix, chordKind, chordsIn, fingerMoves, fingering, fixChord, fixOptions, isBarre, nextChords, parseChordPro, showName, substitute, toChordPro, transpose } from './chords'
+import { capoFix, chordKind, chordsIn, fingerMoves, fingering, fixChord, fixOptions, isBarre, memoMask, nextChords, parseChordPro, songScheme, showName, substitute, toChordPro, transpose } from './chords'
 
 describe('chords', () => {
   it('transposes like the backend', () => {
@@ -140,5 +140,28 @@ describe('fixOptions', () => {
     expect(fixOptions('Am')).toEqual(['A', 'Am7', 'Bbm', 'G#m', 'Bm', 'Gm'])
     expect(fixChord({ Am: 'A' }, 'Am')).toBe('A')
     expect(fixChord(undefined, 'C')).toBe('C')
+  })
+})
+
+describe('наизусть', () => {
+  const SONG = '# Куплет 1\n[Am]Раз [Dm]два\n[G]три [C]четыре\n[Am]раз [Dm]два\n[G]три [C]четыре\n\n# Припев\n[F]ля [G]ля\n[C]ля [Am]ля\n\n# Куплет 2\n[Am]раз [Dm]два\n[G]три [C]четыре\n[Am]раз [Dm]два\n[G]три [C]четыре'
+  it('схема: круг найден, одинаковые части склеены', () => {
+    const s = songScheme(SONG)
+    expect(s).toHaveLength(2)
+    expect(s[0]).toMatchObject({ name: 'Куплет', loop: ['Am', 'Dm', 'G', 'C'], times: 2, tail: [], count: 2 })
+    expect(s[1]).toMatchObject({ name: 'Припев', loop: ['F', 'G', 'C', 'Am'], times: 1, count: 1 })
+  })
+  it('схема: неполный последний круг', () => {
+    expect(songScheme('[Am] [E] [Am] [E] [Am]')[0]).toMatchObject({ loop: ['Am', 'E'], times: 2, tail: ['Am'] })
+  })
+  it('уровень 2 прячет повтор части, 3–5 — по строкам', () => {
+    const lines = parseChordPro(SONG)
+    const m2 = memoMask(lines, 2)
+    expect(m2[1]).toBe('all') // первый куплет
+    expect(m2[7]).toBe('all') // припев
+    expect(m2[11]).toBe('dots') // второй куплет с теми же аккордами
+    expect(memoMask(lines, 1).every((x) => x === 'all')).toBe(true)
+    expect(memoMask(lines, 3)[1]).toBe('first')
+    expect(memoMask(lines, 5)[1]).toBe('none')
   })
 })
