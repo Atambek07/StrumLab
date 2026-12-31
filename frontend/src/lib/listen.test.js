@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ksSamples } from './audio'
-import { chordStrings, judge } from './listen'
+import { chordStrings, explain, judge, whyText } from './listen'
 
 const SR = 48000, N = 16384, OPEN = [82.41, 110, 146.83, 196, 246.94, 329.63]
 // Бой по струнам синтезом Карплуса — Стронга (как звук приложения) → окно Ханна → БПФ → амплитуды.
@@ -59,5 +59,16 @@ describe('listen', () => {
   })
   it('сыграли совсем другой аккорд — не чисто', () => {
     expect(judge(strum('320003'), BIN, 'Am').clean).toBe(false)
+  })
+
+  it('объясняет ошибку: другой аккорд песни, опоздал со сменой, не звучит струна', () => {
+    const song = ['Am', 'Dm', 'G', 'C']
+    expect(explain(strum('x32010'), BIN, 'Am', 'G', song)).toMatchObject({ why: 'wrong', played: 'C' })
+    expect(explain(strum('320003'), BIN, 'C', 'G', song)).toMatchObject({ why: 'late', played: 'G' })
+    expect(explain(strum('x02210'), BIN, 'Am', 'G', song).why).toBe('ok')
+    const q = explain(strum('x02210', 4), BIN, 'Am', '', song)
+    expect(q).toMatchObject({ why: 'string', quiet: [2] })
+    expect(whyText(q, 'Am')).toMatch(/^Am: 2-я струна не звучит/)
+    expect(whyText({ why: 'late', played: 'G' }, 'C')).toBe('поздно меняешь на C — ещё звучит G')
   })
 })

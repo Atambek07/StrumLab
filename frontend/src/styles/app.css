@@ -490,3 +490,4 @@ a{color:inherit;text-decoration:none}
 .rep{display:flex;flex-direction:column;gap:8px;background:var(--surface);border-radius:var(--r);padding:10px 14px;color:inherit;text-decoration:none;flex:none}
 .rep div{display:flex;flex-direction:column;gap:2px}.rep small{color:var(--mute);font-size:12px}
 .rep-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.rep-bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.lr-why{margin:4px 0 0;padding-left:18px;font-size:14px}.lr-why small{color:var(--mute)}

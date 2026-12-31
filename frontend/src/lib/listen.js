@@ -57,6 +57,33 @@ export function judge(mag, binHz, name) {
   return { clean: match >= 0.75 && extra < 0 && !state.includes('quiet'), strings: state, extra, match }
 }
 
+// Почему удар не чистый — понятным языком. prev — аккорд до смены, candidates — аккорды песни.
+// why: ok | late (ещё звучит прошлый аккорд) | wrong (звучит другой аккорд песни) | string (струны не звучат) | extra (лишняя нота) | dirty.
+export function explain(mag, binHz, expected, prev = '', candidates = []) {
+  const r = judge(mag, binHz, expected)
+  if (!r) return null
+  if (r.clean) return { ...r, why: 'ok' }
+  let best = null
+  for (const c of new Set(candidates)) {
+    if (c === expected) continue
+    const j = judge(mag, binHz, c)
+    if (j && (!best || j.match > best.match)) best = { chord: c, match: j.match }
+  }
+  if (best && best.match >= 0.75 && best.match > r.match + 0.15) return { ...r, why: best.chord === prev ? 'late' : 'wrong', played: best.chord }
+  const quiet = r.strings.map((x, i) => (x === 'quiet' ? 6 - i : 0)).filter(Boolean) // strings[0] — 6-я струна
+  if (quiet.length) return { ...r, why: 'string', quiet }
+  if (r.extra >= 0) return { ...r, why: 'extra', note: NOTE_RU[r.extra] }
+  return { ...r, why: 'dirty' }
+}
+// Текст ошибки для итога; show — как писать аккорд (тон, нотация H).
+export function whyText(r, expected, show = (c) => c) {
+  if (r.why === 'late') return `поздно меняешь на ${show(expected)} — ещё звучит ${show(r.played)}`
+  if (r.why === 'wrong') return `вместо ${show(expected)} звучит ${show(r.played)}`
+  if (r.why === 'string') return `${show(expected)}: ${r.quiet.join(' и ')}-я струна не звучит — прижми сильнее или не задевай её соседним пальцем`
+  if (r.why === 'extra') return `${show(expected)}: лишняя нота ${r.note} — какая-то струна звучит не та`
+  return `${show(expected)} звучит грязно`
+}
+
 // Микрофон: ловим удар по струнам (резкий рост громкости), слушаем 0.25–0.6 с после него и судим.
 // Микрофон без обработки (эхо и шумоподавление искажают струну): { ac, an, stop }. Общий для проверки на слух и тюнера.
 export async function openMic(fftSize = 16384) {
@@ -79,20 +106,20 @@ export async function openMic(fftSize = 16384) {
   return { ac, an, stop: () => { stream.getTracks().forEach((t) => t.stop()); ac.close() } }
 }
 
-export async function startListening({ chord, onLevel, onResult }) {
+export async function startListening({ chord, prev, candidates, onLevel, onResult }) {
   const { ac, an, stop: close } = await openMic()
   const time = new Float32Array(2048), db = new Float32Array(an.frequencyBinCount), binHz = ac.sampleRate / an.fftSize
-  let floor = 0.01, prev = 0, onset = 0, acc = null, heard = '', quietSince = 0, stopped = false
+  let floor = 0.01, prev0 = 0, onset = 0, acc = null, heard = '', before = '', quietSince = 0, stopped = false
   const timer = setInterval(() => {
     an.getFloatTimeDomainData(time)
     let s = 0
     for (const v of time) s += v * v
     const rms = Math.sqrt(s / time.length), now = performance.now()
     onLevel?.(Math.min(1, rms * 8))
-    const jump = rms > prev * 1.6; prev = rms // удар — резкий рост, а не затухающий звон
+    const jump = rms > prev0 * 1.6; prev0 = rms // удар — резкий рост, а не затухающий звон
     if (!onset) {
       floor = Math.max(0.002, floor * 0.97 + rms * 0.03)
-      if (jump && rms > floor * 4 && rms > 0.01 && now - quietSince > 300) { onset = now; acc = null; heard = chord() } // аккорд на момент удара
+      if (jump && rms > floor * 4 && rms > 0.01 && now - quietSince > 300) { onset = now; acc = null; heard = chord(); before = prev?.() || '' } // аккорд на момент удара
       return
     }
     const dt = now - onset
@@ -102,7 +129,7 @@ export async function startListening({ chord, onLevel, onResult }) {
       for (let k = 0; k < db.length; k++) acc[k] = Math.max(acc[k], 10 ** (db[k] / 20))
     } else if (dt > 600) {
       onset = 0; quietSince = now
-      if (acc && heard === chord()) onResult(judge(acc, binHz, heard)) // сменили аккорд во время удара — не судим
+      if (acc && heard === chord()) onResult(explain(acc, binHz, heard, before, candidates?.() || []), heard, before) // сменили аккорд во время удара — не судим
     }
   }, 40)
   return () => { if (stopped) return; stopped = true; clearInterval(timer); close() }

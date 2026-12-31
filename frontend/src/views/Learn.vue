@@ -8,7 +8,7 @@ import StrumRow from '../components/StrumRow.vue'
 import { createBeat } from '../lib/audio'
 import { getSong, getStrums } from '../lib/cache'
 import { hardMoves, parseChordPro, showName, songParts, fixChord, substitute, timeline, transpose } from '../lib/chords'
-import { startListening } from '../lib/listen'
+import { startListening, whyText } from '../lib/listen'
 import { usePractice } from '../lib/practice'
 import { useProgress } from '../stores/progress'
 
@@ -36,15 +36,15 @@ const active = computed(() => (bar.value >= 0 ? steps.value[bar.value % Math.max
 const beat = createBeat(), dot = ref(-1)
 // «Слушать меня»: телефон молчит (только метроном), слушает гитару и проверяет каждый удар по текущему аккорду.
 const listen = ref(false), micError = ref(''), score = ref(null)
-let stopMic = null, now = '', prev = '', fresh = false, starting = false, gone = false
+let stopMic = null, now = '', prev = '', starting = false, gone = false
 async function startMic() {
   score.value = { ok: 0, all: 0, bad: {} }
-  stopMic = await startListening({ chord: () => now, onResult: (r) => {
+  stopMic = await startListening({ chord: () => now, prev: () => prev, candidates: () => cur.value.chords.map(map), onResult: (r, heard) => {
     if (!r) return
-    const key = fresh && prev && prev !== now ? `${prev} → ${now}` : now
-    fresh = false
     score.value.all++
-    if (r.clean) score.value.ok++; else score.value.bad[key] = (score.value.bad[key] || 0) + 1
+    if (r.clean) { score.value.ok++; return }
+    const key = whyText(r, heard, (c) => showName(c, p.settings.h)) // не просто «грязно», а что именно не так
+    score.value.bad[key] = (score.value.bad[key] || 0) + 1
   } })
 }
 const worst = computed(() => Object.entries(score.value?.bad || {}).sort((a, b) => b[1] - a[1]).slice(0, 3))
@@ -64,7 +64,7 @@ async function toggle() {
   beat.start(() => ({ pattern: pattern(), bpm: tempo.value, metronome: listen.value ? 'click' : true, chords: cur.value.chords.map(map),
     onStep: (i, ch) => {
       dot.value = i
-      if (ch !== now) { prev = now; now = ch; fresh = true }
+      if (ch !== now) { prev = now; now = ch }
       if (i !== 0) return
       bar.value = bars++
       const n = cur.value.chords.length
@@ -107,12 +107,12 @@ const openSheet = (a, b) => router.push({ path: `/song/${id}`, query: { chord: a
           </div>
           <div class="lr-listen">
             <button class="chip tap" :class="{ on: listen }" :aria-pressed="listen" :disabled="playing" @click="listen = !listen"><Icon name="sound" />Слушать меня</button>
-            <small v-if="listen && !playing">Телефон не играет, только метроном. Играй сам — он проверит каждую смену.</small>
+            <small v-if="listen && !playing">Телефон не играет, только метроном. Играй сам — он скажет, что не так: не тот аккорд, поздняя смена или глухая струна.</small>
           </div>
           <p v-if="micError" class="prose err">{{ micError }}</p>
           <div v-if="score && score.all" class="lr-score" role="status">
             <b>Чисто {{ score.ok }} из {{ score.all }} ударов ({{ Math.round((score.ok / score.all) * 100) }}%)</b>
-            <span v-if="worst.length">Сбиваешься: <template v-for="([k, n], j) in worst" :key="k">{{ j ? ', ' : '' }}<i>{{ k }}</i> ({{ n }})</template></span>
+            <ul v-if="worst.length" class="lr-why"><li v-for="[k, n] in worst" :key="k">{{ k }} <small>×{{ n }}</small></li></ul>
             <span v-else>Без ошибок — можно быстрее.</span>
           </div>
           <p class="prose">{{ playing ? `Круг ${loops + 1}. ${auto ? 'Каждые 2 круга темп +5%.' : ''}` : 'Нажми «Играть часть»: она пойдёт по кругу с боем и метрономом, аккорд подсвечивается.' }}</p>
