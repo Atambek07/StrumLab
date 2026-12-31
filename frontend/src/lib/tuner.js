@@ -9,7 +9,7 @@ export const STRINGS = [
 export function detectPitch(buf, sr) {
   let rms = 0
   for (const v of buf) rms += v * v
-  if (Math.sqrt(rms / buf.length) < 0.01) return null
+  if (Math.sqrt(rms / buf.length) < 0.0015) return null // микрофон без усиления пишет тихо: порог низкий, шум отсекает проверка самоподобия ниже
   const minLag = Math.floor(sr / 700), maxLag = Math.min(Math.ceil(sr / 60), buf.length >> 1)
   const n = new Float32Array(maxLag + 2)
   for (let t = minLag; t <= maxLag + 1; t++) {
@@ -29,8 +29,26 @@ export function detectPitch(buf, sr) {
   return null
 }
 
-// Ближайшая струна и отклонение в центах (100 центов = полутон). Плюс — звучит выше, надо ослабить.
-export function nearestString(hz) {
-  const s = STRINGS.reduce((a, b) => (Math.abs(Math.log2(hz / b.hz)) < Math.abs(Math.log2(hz / a.hz)) ? b : a))
-  return { ...s, cents: Math.round(1200 * Math.log2(hz / s.hz)) }
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+// Какая нота звучит на самом деле (любая, не только открытые струны) и отклонение от неё в центах.
+export function nearestNote(hz) {
+  const m = 69 + 12 * Math.log2(hz / 440), r = Math.round(m)
+  return { name: NOTES[((r % 12) + 12) % 12], octave: Math.floor(r / 12) - 1, cents: Math.round((m - r) * 100) }
+}
+const cents = (hz, ref) => 1200 * Math.log2(hz / ref)
+// Струна и отклонение в центах (100 центов = полутон). Плюс — звучит выше, надо ослабить.
+// lock — номер струны, которую настраиваем: октава не важна (микрофон телефона часто слышит струну октавой выше).
+// Без lock — ближайшая струна; если звук ровно на октаву выше какой-то струны, а до ближайшей больше полутона,
+// это та струна, услышанная октавой выше (у баса основной тон в телефоне почти не слышен).
+// shortcut: струну, расстроенную ровно на октаву, так не отличить — при сомнении настройщик выбирает струну сам (lock).
+export function nearestString(hz, lock = 0) {
+  const fold = (c) => c - 1200 * Math.round(c / 1200)
+  if (lock) { const s = STRINGS.find((x) => x.n === lock); return { ...s, cents: Math.round(fold(cents(hz, s.hz))) } }
+  const near = (f) => STRINGS.reduce((a, b) => (Math.abs(cents(f, b.hz)) < Math.abs(cents(f, a.hz)) ? b : a))
+  let s = near(hz), c = cents(hz, s.hz)
+  for (const f of [hz / 2, hz / 4]) {
+    const t = near(f), d = cents(f, t.hz)
+    if (Math.abs(c) > 100 && Math.abs(d) < 30) { s = t; c = d; break }
+  }
+  return { ...s, cents: Math.round(c) }
 }
