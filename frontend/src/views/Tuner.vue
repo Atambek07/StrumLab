@@ -34,8 +34,8 @@ async function toggle() {
 }
 function stop() { clearInterval(timer); mic?.stop(); mic = null; on.value = false; hit.value = null; heard.value = null; last.length = 0 }
 onBeforeUnmount(() => { alive = false; stop() })
-const inTune = computed(() => hit.value && Math.abs(hit.value.cents) <= 5)
-const hint = computed(() => !hit.value ? '' : inTune.value ? 'Ровно!' : Math.abs(hit.value.cents) > 300 ? (hit.value.cents > 0 ? 'Сильно выше — ослабляй понемногу' : 'Сильно ниже — подтягивай понемногу') : hit.value.cents > 0 ? 'Выше нужного — ослабь колок' : 'Ниже нужного — подтяни колок')
+const inTune = computed(() => hit.value && !hit.value.octave && Math.abs(hit.value.cents) <= 5)
+const hint = computed(() => !hit.value ? '' : hit.value.octave && Math.abs(hit.value.cents) <= 5 ? `Ровно, если это ${hit.value.n}-я струна. Дёргаешь другую — нажми на неё ниже` : inTune.value ? 'Ровно!' : Math.abs(hit.value.cents) > 300 ? (hit.value.cents > 0 ? 'Сильно выше — ослабляй понемногу' : 'Сильно ниже — подтягивай понемногу') : hit.value.cents > 0 ? 'Выше нужного — ослабь колок' : 'Ниже нужного — подтяни колок')
 </script>
 
 <template>

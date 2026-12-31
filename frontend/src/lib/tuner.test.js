@@ -38,6 +38,10 @@ describe('тюнер', () => {
     expect(nearestString(220, 2).cents).toBe(-200)
     expect(nearestString(196 * 2, 3).cents).toBe(0)
   })
+  it('догадка «октавой выше» помечена: 220 Гц — может быть и ля, и сильно спущенная си', () => {
+    expect(nearestString(220)).toMatchObject({ n: 5, octave: true })
+    expect(nearestString(110).octave).toBeUndefined()
+  })
   it('нота по частоте', () => {
     expect(nearestNote(440)).toEqual({ name: 'A', octave: 4, cents: 0 })
     expect(nearestNote(82.41).name).toBe('E')

@@ -54,7 +54,7 @@ function finished() {
   if (!own || playSec < 40) return
   const sc = score.value, lvl = memo.value
   const clean = peeks.value === 0 && (!sc || sc.all < 8 || sc.ok / sc.all >= 0.8) // слушал — ещё и 80% ударов чистые
-  finish.value = { lvl, peeks: peeks.value, score: sc && sc.all ? { ...sc, worst: worst.value } : null, up: clean && lvl < 5 ? lvl + 1 : 0, down: !clean && peeks.value >= 6 && lvl > 1 ? lvl - 1 : 0 }
+  finish.value = { lvl, peeks: peeks.value, low: !clean && peeks.value === 0, score: sc && sc.all ? { ...sc, worst: worst.value } : null, up: clean && lvl < 5 ? lvl + 1 : 0, down: !clean && peeks.value >= 6 && lvl > 1 ? lvl - 1 : 0 }
   if (finish.value.up && lvl > 1) setMemo(finish.value.up) // на 1-м уровне ничего не спрятано: повышаем только по кнопке
 }
 // «Слушать меня» в режиме игры: аккорды идут по темпу (1 аккорд = 1 такт), телефон молчит и слушает гитару.
@@ -214,10 +214,11 @@ const sub = computed(() => song.value && showName(transpose(song.value.key || "?
       <StateBox :loading="!song && !error" :error="error" :retry="reload" />
       <LyricsView v-if="song" ref="lyr" class="scroll" huge :text="song.text" :map="map" :h="p.settings.h" :active="active" :memo="memo" :peek="peek" @click="onLyrics" />
       <div v-if="finish" class="finish" role="dialog" aria-label="Итог песни">
-        <h2>{{ finish.up && finish.lvl > 1 ? `Без подсказок! Уровень ${finish.up} из 5` : finish.up ? 'Сыграл до конца' : finish.peeks ? `Подсмотрел ${finish.peeks} раз` : 'Готово: уровень 5 из 5' }}</h2>
+        <h2>{{ finish.up && finish.lvl > 1 ? `Без подсказок! Уровень ${finish.up} из 5` : finish.up ? 'Сыграл до конца' : finish.peeks ? `Подсмотрел ${finish.peeks} раз` : finish.low ? 'Без подсказок, но много грязных ударов' : 'Готово: уровень 5 из 5' }}</h2>
         <p v-if="finish.up && finish.lvl > 1">Дальше: {{ MEMO_LEVELS[finish.up - 1].toLowerCase() }}. Так ты каждый раз запоминаешь чуть больше.</p>
         <p v-else-if="finish.up">Сейчас видны все аккорды. Попробуй, когда часть спрятана: на повторах будут точки, а если забудешь — нажми на строку.</p>
         <p v-else-if="finish.peeks">Сыграй ещё раз без подсказок, и уровень вырастет.{{ finish.down ? ' Если трудно, верни уровень пониже.' : '' }}</p>
+        <p v-else-if="finish.low">Уровень вырастет, когда чистых ударов будет 80% и больше. Ниже — что мешает.</p>
         <p v-else>Ты играешь эту песню без аккордов — она в «Моём репертуаре».</p>
         <div v-if="finish.score">
           <p><b>Чисто {{ finish.score.ok }} из {{ finish.score.all }} ударов ({{ Math.round((finish.score.ok / finish.score.all) * 100) }}%)</b></p>

@@ -22,7 +22,7 @@ function mode(i, j) {
   <div class="lyr" :class="{ huge }">
     <template v-for="(l, i) in lines" :key="i">
       <div v-if="l.type === 'label'" class="lb">{{ l.text }}</div>
-      <p v-else-if="l.type === 'line' && chordOnly(l)" v-show="mode(i, firstSeg(l)) !== 'hide'" class="co" :data-i="i" :class="{ cur: active?.line === i, peek: peek?.has(i) }">
+      <p v-else-if="l.type === 'line' && chordOnly(l)" class="co" :style="mode(i, firstSeg(l)) === 'hide' ? 'visibility:hidden' : null" :data-i="i" :class="{ cur: active?.line === i, peek: peek?.has(i) }">
         <template v-for="(s, j) in l.segs" :key="j"><b v-if="s.chord" :class="{ barre: mode(i, j) === 'name' && isBarre(map(s.chord)), now: active?.line === i && active?.seg === j, dot: mode(i, j) === 'dot' }">{{ mode(i, j) === 'name' ? disp(s.chord) : '•' }}</b></template>
       </p>
       <p v-else-if="l.type === 'line'" :data-i="i" :class="{ cur: active?.line === i, peek: peek?.has(i) }">

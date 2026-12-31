@@ -40,7 +40,8 @@ const cents = (hz, ref) => 1200 * Math.log2(hz / ref)
 // lock — номер струны, которую настраиваем: октава не важна (микрофон телефона часто слышит струну октавой выше).
 // Без lock — ближайшая струна; если звук ровно на октаву выше какой-то струны, а до ближайшей больше полутона,
 // это та струна, услышанная октавой выше (у баса основной тон в телефоне почти не слышен).
-// shortcut: струну, расстроенную ровно на октаву, так не отличить — при сомнении настройщик выбирает струну сам (lock).
+// Такую догадку (octave: true) не отличить от другой струны, расстроенной на тон и больше (си на 220 Гц = ля октавой выше),
+// поэтому экран не пишет «Ровно», а просит выбрать струну (lock).
 export function nearestString(hz, lock = 0) {
   const fold = (c) => c - 1200 * Math.round(c / 1200)
   if (lock) { const s = STRINGS.find((x) => x.n === lock); return { ...s, cents: Math.round(fold(cents(hz, s.hz))) } }
@@ -48,7 +49,7 @@ export function nearestString(hz, lock = 0) {
   let s = near(hz), c = cents(hz, s.hz)
   for (const f of [hz / 2, hz / 4]) {
     const t = near(f), d = cents(f, t.hz)
-    if (Math.abs(c) > 100 && Math.abs(d) < 30) { s = t; c = d; break }
+    if (Math.abs(c) > 100 && Math.abs(d) < 30) return { ...t, cents: Math.round(d), octave: true } // догадка: это может быть и другая, сильно расстроенная струна
   }
   return { ...s, cents: Math.round(c) }
 }
