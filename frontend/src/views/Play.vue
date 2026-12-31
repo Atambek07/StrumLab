@@ -59,11 +59,13 @@ function finished() {
 }
 // «Слушать меня» в режиме игры: аккорды идут по темпу (1 аккорд = 1 такт), телефон молчит и слушает гитару.
 const listen = ref(false), micBusy = ref(false), score = ref(null)
-let stopMic = null
+let stopMic = null, lastHit = 0
 const lines = computed(() => (song.value ? parseChordPro(song.value.text) : []))
 const chordAt = (k) => { const st = steps.value[k]; return st ? map(lines.value[st.line].segs[st.seg].chord) : '' }
 const stepNow = () => Math.min(Math.floor(elapsed.value / barSec.value), steps.value.length - 1)
 function chordBefore() { const k0 = stepNow(), c = chordAt(k0); for (let k = k0 - 1; k >= 0; k--) if (chordAt(k) !== c) return chordAt(k); return '' }
+// Следующий аккорд, отличный от текущего: на него подсветка переходит, как только микрофон его услышит.
+function nextStep() { const k0 = stepNow(), c = chordAt(k0); for (let k = k0 + 1; k < steps.value.length; k++) if (chordAt(k) !== c) return k; return -1 }
 const worst = computed(() => Object.entries(score.value?.bad || {}).sort((a, b) => b[1] - a[1]).slice(0, 3))
 async function setListen(on) {
   stopMic?.(); stopMic = null; listen.value = false
@@ -74,6 +76,10 @@ async function setListen(on) {
     score.value = { ok: 0, all: 0, bad: {} }
     const stop = await startListening({ chord: () => chordAt(stepNow()), prev: chordBefore, candidates: () => (song.value?.chords || []).map(map), onResult: (r, heard) => {
       if (!r || !running.value) return
+      lastHit = performance.now()
+      const nx = nextStep()
+      // Сменил аккорд раньше подсветки — значит, так в песне: идём за тобой, это не ошибка.
+      if (!r.clean && nx >= 0 && r.played === chordAt(nx)) { elapsed.value = nx * barSec.value; score.value.all++; score.value.ok++; return }
       score.value.all++
       if (r.clean) { score.value.ok++; return }
       const key = whyText(r, heard, (c) => showName(c, p.settings.h))
@@ -82,7 +88,8 @@ async function setListen(on) {
     if (!alive) return stop() // ушли с экрана, пока телефон спрашивал разрешение
     stopMic = stop; listen.value = true
     follow.value = true; again()
-    toast('Играй сам: аккорд подсвечивается по темпу, телефон слушает')
+    lastHit = performance.now()
+    toast('Играй сам: подсветка идёт за твоей гитарой')
   } catch (e) { toast(e.message) } finally { micBusy.value = false }
 }
 function again() {
@@ -105,8 +112,9 @@ function tick(t) {
     const max = el.scrollHeight - el.clientHeight
     if (running.value) playSec += dt / 1000
     if (follow.value) {
-      if (running.value) elapsed.value += dt / 1000
-      if (running.value && elapsed.value >= steps.value.length * barSec.value) finished()
+      if (running.value && !listen.value) elapsed.value += dt / 1000 // слушаем — подсветку двигает звук гитары, а не таймер
+      if (running.value && !listen.value && elapsed.value >= steps.value.length * barSec.value) finished()
+      if (running.value && listen.value && stepNow() === steps.value.length - 1 && t - lastHit > 4000) finished() // последний аккорд отзвучал
       const cur = active.value && el.querySelector(`p[data-i="${active.value.line}"]`)
       if (cur) pos += (cur.offsetTop - el.clientHeight * 0.32 - pos) * 0.12 // плавно догоняем строку
     } else if (pageTo != null) {
@@ -129,9 +137,21 @@ onMounted(async () => {
     if (slug) strum.value = (await getStrums()).find((s) => s.slug === slug) || null
   } catch (e) { error.value = e.message }
   await nextTick(); last = performance.now(); raf = requestAnimationFrame(tick)
-  try { if ('wakeLock' in navigator) { wake.value = await navigator.wakeLock.request('screen'); wakeOk.value = true } } catch (e) { console.warn('Экран может погаснуть', e) }
+  await grabWake()
 })
-onBeforeUnmount(() => { alive = false; stopMic?.(); cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
+// Телефон сам снимает запрет гаснуть, когда приложение свернули: при возвращении просим снова, значок — по факту.
+async function grabWake() {
+  if (!('wakeLock' in navigator) || document.hidden || !alive) return
+  try {
+    const w = await navigator.wakeLock.request('screen')
+    if (!alive) return w.release()
+    wake.value = w; wakeOk.value = true
+    w.addEventListener('release', () => { if (wake.value === w) wakeOk.value = false })
+  } catch (e) { wakeOk.value = false; console.warn('Экран может погаснуть', e) }
+}
+const onVisible = () => { if (!document.hidden && !wakeOk.value) grabWake() }
+document.addEventListener('visibilitychange', onVisible)
+onBeforeUnmount(() => { alive = false; document.removeEventListener('visibilitychange', onVisible); stopMic?.(); cancelAnimationFrame(raf); beat.stop(); wake.value?.release?.(); window.removeEventListener('keydown', onKey); stopVol?.(); stopNod?.() })
 const fontStep = () => p.setSetting('font', p.settings.font >= 22 ? 16 : p.settings.font + 3)
 // Один движок на бой и метроном: два ритма не накладываются, темп общий.
 function syncBeat() {
@@ -249,7 +269,7 @@ const sub = computed(() => song.value && showName(transpose(song.value.key || "?
       <div class="r"><button class="chip tap" :class="{ on: follow }" :aria-pressed="follow" @click="follow = !follow; elapsed = 0; if (!follow) setListen(false)" style="height:32px;padding:0 10px;font-size:12px">По темпу</button>
         <button class="chip tap" :class="{ on: listen }" :aria-pressed="listen" :disabled="micBusy" style="height:32px;padding:0 10px;font-size:12px" @click="setListen(!listen)">{{ micBusy ? '…' : 'Слушать меня' }}</button>
         <b v-if="listen && score?.all" style="font-size:12px" role="status">{{ Math.round((score.ok / score.all) * 100) }}%</b>
-        <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">1 аккорд = 1 такт{{ memo > 1 ? '' : ' · нажми на строку, чтобы перейти' }}</span></template>
+        <template v-if="follow"><span class="prose" style="flex:1;font-size:12px">{{ listen ? 'иду за твоей гитарой' : '1 аккорд = 1 такт' }}{{ memo > 1 ? '' : ' · нажми на строку, чтобы перейти' }}</span></template>
         <template v-else><span style="font-size:12px;color:var(--mute)">Скорость</span>
         <input v-model.number="speed" type="range" class="range" min="0" max="3" step="0.1" aria-label="Скорость прокрутки" :style="{ '--p': (speed / 3) * 100 + '%' }" />
         <b style="font:700 14px var(--f-chord);width:40px;text-align:right">{{ speed.toFixed(1) }}×</b></template></div>

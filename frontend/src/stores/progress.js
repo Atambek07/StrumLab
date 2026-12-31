@@ -10,6 +10,19 @@ function readLocal() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { console.warn('Локальные данные повреждены', e); return {} }
 }
 
+// Настройки, где ключ — номер песни: замены аккордов, уровень «Наизусть», свой бой, скорость прокрутки.
+const PER_SONG = ['fixes', 'memo', 'strums', 'speeds']
+// Настройки из резервной копии + те, что уже на телефоне. Простые значения (тема, нотация) — из копии;
+// по песням — склеиваем, при совпадении побеждает телефон. ids — новые номера своих песен (старый → новый):
+// своя песня без номера в ids на телефон не вернулась, её настройки не переносим, а песни каталога номер не меняют.
+export function mergeSettings(local = {}, backup = {}, ids = {}, firstOwn = 100000) {
+  const out = { ...local, ...backup }
+  const move = (m) => Object.fromEntries(Object.entries(m || {}).flatMap(([k, v]) => (+k < firstOwn ? [[k, v]] : ids[k] != null ? [[String(ids[k]), v]] : [])))
+  for (const k of PER_SONG) if (backup[k] || local[k]) out[k] = { ...move(backup[k]), ...(local[k] || {}) }
+  if (backup.voicings || local.voicings) out.voicings = { ...(backup.voicings || {}), ...(local.voicings || {}) }
+  return out
+}
+
 export const useProgress = defineStore('progress', {
   state: () => {
     const d = readLocal()
@@ -104,7 +117,8 @@ export const useProgress = defineStore('progress', {
     },
     unsync() { this.synced = false },
     // Восстановление из файла в APK: объединяем с тем, что уже есть на телефоне.
-    mergeBackup(prog = {}, known = []) {
+    mergeBackup(prog = {}, known = [], ids = {}) {
+      if (prog.settings) this.settings = mergeSettings(this.settings, prog.settings, ids)
       const union = (a, b) => [...new Set([...(a || []), ...(b || [])])]
       this.road = union(this.road, prog.road)
       this.lessons = union(this.lessons, prog.lessons)

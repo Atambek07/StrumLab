@@ -89,13 +89,18 @@ function importSongs(db, body) {
 }
 function restore(db, data) {
   if (!data || data.format !== 'strumlab/1') fail(400, { export: ['Это не файл экспорта StrumLab'] })
-  const existing = new Set(db.songs.map((s) => s.title + '|' + s.artist))
+  const existing = new Map(db.songs.map((s) => [s.title + '|' + s.artist, s.id]))
+  const ids = {} // номер своей песни в файле → номер на этом телефоне: настройки по песням (замены, уровни, бой) переносятся по нему
   let created = 0, statuses = 0
   for (const s of data.own_songs || []) {
-    if (!s || !s.title || existing.has(s.title + '|' + (s.artist || '')) || !chordsIn(s.text || '').length) continue
+    if (!s || !s.title) continue
+    const was = existing.get(s.title + '|' + (s.artist || ''))
+    if (was != null) { if (s.id != null) ids[s.id] = was; continue }
+    if (!chordsIn(s.text || '').length) continue
     const song = createOwn(db, { title: s.title, artist: s.artist || '', text: s.text, language: s.language || 'ky', capo: s.capo || 0, bpm: s.bpm || null, strum: s.strum || null, source_url: s.source_url || '', strum_source: s.strum_source || 'suggested' })
     db.my = db.my.filter((m) => m.song_id !== song.id) // статус придёт из statuses ниже
-    existing.add(song.title + '|' + song.artist); created++
+    existing.set(song.title + '|' + song.artist, song.id); created++
+    if (s.id != null) ids[s.id] = song.id
   }
   for (const st of data.statuses || []) {
     const song = allSongs(db).find((s) => s.title === st.song__title && s.artist === (st.song__artist || ''))
@@ -105,7 +110,7 @@ function restore(db, data) {
     if (row) Object.assign(row, fields); else db.my.unshift({ id: song.id, song_id: song.id, last_opened: null, ...fields })
     statuses++
   }
-  return { created, statuses, known_chords: (data.known_chords || []).length, progress: data.progress || null }
+  return { created, statuses, known_chords: (data.known_chords || []).length, progress: data.progress || null, ids }
 }
 export function exportData() {
   const db = load()
